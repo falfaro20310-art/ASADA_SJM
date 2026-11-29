@@ -2,4 +2,13 @@ bin/
 obj/
 .vs/
 *.user
+<<<<<<< HEAD
 *.json
+=======
+/AsadaSJM/appsettings.Development.json
+/AsadaSJM/appsettings.json
+AsadaSJM/wwwroot/documentos/transparencia/
+*.json
+AsadaSJM/App_Data/
+AsadaSJM/wwwroot/documentos/tramites/
+>>>>>>> f7e062bd6b05544d8c2bc9067fa0b7a7162ebb97

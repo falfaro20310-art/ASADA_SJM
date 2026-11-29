@@ -1,10 +1,26 @@
-@{
-    bool autenticado = User.Identity?.IsAuthenticated ?? false;
-    bool esAdministrador = User.IsInRole("Administrador");
-    bool esAbonado = User.IsInRole("Abonado");
-    bool esOperativo = User.IsInRole("Operativo");
 
-    string nombreUsuario = User.Identity?.Name ?? "";
+@{
+    bool autenticado =
+        User.Identity?.IsAuthenticated ?? false;
+
+    bool esAdministrador =
+        User.IsInRole("Administrador");
+
+    bool esAbonado =
+        User.IsInRole("Abonado");
+
+    bool esOperativo =
+        User.IsInRole("Operativo");
+
+    string controladorActual =
+        ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+
+    bool esGestionAmbiental =
+        controladorActual == "GestionAmbiental" ||
+        controladorActual == "ComunidadAmbiental";
+
+    string nombreUsuario =
+        User.Identity?.Name ?? "";
 
     string rolActual =
         esAdministrador ? "Administrador" :
@@ -15,8 +31,10 @@
 
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="utf-8" />
+
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0" />
 
@@ -34,7 +52,12 @@
           rel="stylesheet" />
 
     <link rel="stylesheet"
-          href="~/css/site.css" />
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+    <link rel="stylesheet"
+          href="~/css/portal.css"
+          asp-append-version="true" />
 </head>
 
 <body>
@@ -48,13 +71,11 @@
 
         <div class="nav flex-column">
 
-            @* =====================================================
-               USUARIO ADMINISTRADOR
-               ===================================================== *@
+            @* MENÚ DEL ADMINISTRADOR *@
 
             @if (esAdministrador)
             {
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")"
+                <a class="nav-link @(controladorActual == "Home" ? "active" : "")"
                    asp-controller="Home"
                    asp-action="Index">
 
@@ -62,7 +83,7 @@
                     Inicio
                 </a>
 
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Abonados" ? "active" : "")"
+                <a class="nav-link @(controladorActual == "Abonados" ? "active" : "")"
                    asp-controller="Abonados"
                    asp-action="Index">
 
@@ -70,7 +91,7 @@
                     Abonados
                 </a>
 
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Averias" ? "active" : "")"
+                <a class="nav-link @(controladorActual == "Averias" ? "active" : "")"
                    asp-controller="Averias"
                    asp-action="Index">
 
@@ -78,15 +99,15 @@
                     Averías
                 </a>
 
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Tramites" ? "active" : "")"
-                   asp-controller="Tramites"
+                <a class="nav-link @(controladorActual == "EvaluacionTramites" || controladorActual == "Tramites" ? "active" : "")"
+                   asp-controller="EvaluacionTramites"
                    asp-action="Index">
 
                     <i class="bi bi-file-earmark-text-fill"></i>
                     Trámites
                 </a>
 
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Documentos" ? "active" : "")"
+                <a class="nav-link @(controladorActual == "Documentos" ? "active" : "")"
                    asp-controller="Documentos"
                    asp-action="Index">
 
@@ -94,7 +115,7 @@
                     Documentos
                 </a>
 
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Recibos" ? "active" : "")"
+                <a class="nav-link @(controladorActual == "Recibos" ? "active" : "")"
                    asp-controller="Recibos"
                    asp-action="Index">
 
@@ -102,7 +123,7 @@
                     Recibos
                 </a>
 
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Expresidentes" ? "active" : "")"
+                <a class="nav-link @(controladorActual == "Expresidentes" ? "active" : "")"
                    asp-controller="Expresidentes"
                    asp-action="Index">
 
@@ -110,7 +131,15 @@
                     Presidentes
                 </a>
 
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Institucional" ? "active" : "")"
+                <a class="nav-link @(controladorActual == "Galeria" ? "active" : "")"
+                   asp-controller="Galeria"
+                   asp-action="Index">
+
+                    <i class="bi bi-images"></i>
+                    Galería Fotográfica
+                </a>
+
+                <a class="nav-link @(controladorActual == "Institucional" ? "active" : "")"
                    asp-controller="Institucional"
                    asp-action="Editar">
 
@@ -118,7 +147,15 @@
                     Información institucional
                 </a>
 
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Bitacora" ? "active" : "")"
+                <a class="nav-link @(esGestionAmbiental ? "active" : "")"
+                   asp-controller="GestionAmbiental"
+                   asp-action="Index">
+
+                    <i class="bi bi-tree-fill"></i>
+                    Gestión Ambiental
+                </a>
+
+                <a class="nav-link @(controladorActual == "Bitacora" ? "active" : "")"
                    asp-controller="Bitacora"
                    asp-action="Index">
 
@@ -126,7 +163,7 @@
                     Bitácora
                 </a>
 
-                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Usuarios" ? "active" : "")"
+                <a class="nav-link @(controladorActual == "Usuarios" ? "active" : "")"
                    asp-controller="Usuarios"
                    asp-action="Index">
 
@@ -134,14 +171,30 @@
                     Usuarios y roles
                 </a>
 
+                @* NUEVO: MPA-02 A MPA-06 *@
+
+                <a class="nav-link @(controladorActual == "PanelAdministrativo" ? "active" : "")"
+                   asp-controller="PanelAdministrativo"
+                   asp-action="Index">
+
+                    <i class="bi bi-speedometer2"></i>
+                    Gestión del panel
+                </a>
+
                 <hr class="mx-3" />
+
+                <a class="nav-link"
+                   asp-controller="Account"
+                   asp-action="Logout">
+
+                    <i class="bi bi-box-arrow-right"></i>
+                    Cerrar sesión
+                </a>
             }
 
-            @* =====================================================
-               USUARIO NO ADMINISTRADOR
-               ===================================================== *@
+            @* MENÚ DE ABONADOS Y OPERATIVOS *@
 
-            @if (autenticado && !esAdministrador)
+            else if (autenticado)
             {
                 <a class="nav-link"
                    asp-controller="Portal"
@@ -151,15 +204,16 @@
                     Portal
                 </a>
 
+                <a class="nav-link @(esGestionAmbiental ? "active" : "")"
+                   asp-controller="GestionAmbiental"
+                   asp-action="Index">
+
+                    <i class="bi bi-tree-fill"></i>
+                    Gestión Ambiental
+                </a>
+
                 <hr class="mx-3" />
-            }
 
-            @* =====================================================
-               SESIÓN
-               ===================================================== *@
-
-            @if (autenticado)
-            {
                 <a class="nav-link"
                    asp-controller="Account"
                    asp-action="Logout">
@@ -168,21 +222,30 @@
                     Cerrar sesión
                 </a>
             }
+
+            @* MENÚ PÚBLICO *@
+
             else
             {
                 <a class="nav-link"
-                   asp-controller="Account"
-                   asp-action="Login">
+                   asp-controller="Portal"
+                   asp-action="Index">
 
-                    <i class="bi bi-box-arrow-in-right"></i>
-                    Ingresar
+                    <i class="bi bi-house-fill"></i>
+                    Inicio
+                </a>
+
+                <a class="nav-link @(esGestionAmbiental ? "active" : "")"
+                   asp-controller="GestionAmbiental"
+                   asp-action="Index">
+
+                    <i class="bi bi-tree-fill"></i>
+                    Gestión Ambiental
                 </a>
             }
 
         </div>
-
     </nav>
-
 
     <main class="main-content">
 
@@ -215,7 +278,6 @@
 
             </div>
 
-
             @if (autenticado)
             {
                 <div class="text-end">
@@ -230,20 +292,20 @@
 
                 </div>
             }
-
         </div>
 
         @RenderBody()
 
     </main>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js">
-    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
 
-    @await RenderSectionAsync(
-        "Scripts",
-        required: false)
+    <script src="~/js/FotoGaleriaScript.js"
+            asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
 
 </body>
 </html>
