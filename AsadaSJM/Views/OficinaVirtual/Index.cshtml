@@ -197,33 +197,6 @@
                         </p>
                     </div>
 
-                    <!-- IDENTIFICACIÓN DEL SERVICIO -->
-                    <div class="nis-card">
-                        <div class="nis-label">
-                            NIS (Número de Identificación de Servicio)
-                        </div>
-
-                        <div class="nis-value">
-                            @(string.IsNullOrWhiteSpace(Model.NIS)
-                                ? "No disponible"
-                                : Model.NIS)
-                        </div>
-
-                        <div class="nis-detail">
-                            <span>Abonado:</span>
-                            <strong>@nombre</strong>
-                        </div>
-
-                        <div class="nis-detail">
-                            <span>Sector:</span>
-                            <strong>
-                                @(string.IsNullOrWhiteSpace(Model.Sector)
-                                    ? "No disponible"
-                                    : Model.Sector)
-                            </strong>
-                        </div>
-                    </div>
-
                 </section>
 
                 <!-- TARJETAS DE ACCESO -->
@@ -545,24 +518,30 @@
     </div>
 
     <script>
+        (function () {
             const menuToggle = document.getElementById("menuToggle");
             const sidebar = document.getElementById("sidebar");
+
+            if (!menuToggle || !sidebar) {
+                return;
+            }
 
             menuToggle.addEventListener("click", function () {
                 sidebar.classList.toggle("sidebar-open");
             });
 
             document.addEventListener("click", function (event) {
-                const isMobile = window.matchMedia("(max-width: 900px)").matches;
+                const esMovil = window.matchMedia("(max-width: 900px)").matches;
 
-                if (
-                    isMobile &&
-                    !sidebar.contains(event.target) &&
-                    !menuToggle.contains(event.target)
-                ) {
+                if (!esMovil || !(event.target instanceof Node)) {
+                    return;
+                }
+
+                if (!sidebar.contains(event.target) && !menuToggle.contains(event.target)) {
                     sidebar.classList.remove("sidebar-open");
                 }
             });
+        })();
     </script>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
