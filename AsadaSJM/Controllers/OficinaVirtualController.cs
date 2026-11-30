@@ -30,8 +30,7 @@ public class OficinaVirtualController : Controller
         _context = context;
     }
 
-    // Métodos auxiliares 
-
+    #region Obtener Id del Usuario Autenticado 
     private int? ObtenerIdUsuarioAutenticado()
     {
         string? valor = User.FindFirst("IdUsuario")?.Value;
@@ -43,7 +42,9 @@ public class OficinaVirtualController : Controller
 
         return idUsuario;
     }
+    #endregion
 
+    #region Obtener Conexión BD
     private string ObtenerConnectionString()
     {
         string? connectionString =
@@ -57,6 +58,7 @@ public class OficinaVirtualController : Controller
 
         return connectionString;
     }
+    #endregion
 
     #region Index
     // Inicio de la Oficina Virtual del abonado
@@ -267,6 +269,37 @@ public class OficinaVirtualController : Controller
     }
     #endregion
 
+    #region Pagar Recibos Pendientes 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PagarRecibo(int idRecibo)
+    {
+        int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+        if (idUsuario is null)
+        {
+            return Json(new { ok = false, mensaje = "Inicia sesión para realizar un pago." });
+        }
+
+        try
+        {
+            int idFormaPago = 1;
+
+            await _context.Database.ExecuteSqlRawAsync(
+                "EXEC [dbo].[SP_PagarReciboPendiente] @IdUsuario = {0}, @IdRecibo = {1}, @IdFormaPago = {2}",
+                idUsuario.Value,
+                idRecibo,
+                idFormaPago);
+
+            return Json(new { ok = true, mensaje = "El pago se realizó correctamente." });
+        }
+        catch (Exception)
+        {
+            return Json(new { ok = false, mensaje = "No se pudo realizar el pago. Verifica el estado del recibo." });
+        }
+    }
+    #endregion
+
     #region Mi Consumo
     // Mi consumo de agua con filtro de fechas
     [HttpGet]
@@ -432,7 +465,7 @@ public class OficinaVirtualController : Controller
     #endregion
 
     // =========================================================
-    // REPORTE DE AVERÍAS (MRA-01 a MRA-06)
+    // REPORTE DE AVERÍAS
     // =========================================================
 
     private static readonly string[] ExtensionesImagen =
@@ -701,4 +734,3 @@ public class OficinaVirtualController : Controller
         return View(modelo);
     }
 }
-
