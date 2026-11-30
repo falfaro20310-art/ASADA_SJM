@@ -1,0 +1,68 @@
+﻿@model List<HistorialPagoDTO>
+@using System.Globalization
+@using AsadaSJM.Models.Pagos
+
+@{
+    ViewData["Title"] = "Mis pagos";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mis recibos | ASADA SJM</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/oficina-virtual.css" />
+</head>
+<body>
+    <main class="container py-4">
+        <a asp-controller="OficinaVirtual" asp-action="Index"
+           class="btn btn-outline-secondary mb-3">
+            <i class="bi bi-arrow-left"></i> Volver a la Oficina Virtual
+        </a>
+
+        <h1 class="h3 mb-2">Mis pagos</h1>
+        <p class="text-muted">Consulta el historial de pagos realizados en tus servicios.</p>
+
+        @if (Model == null || Model.Count == 0)
+        {
+            <div class="alert alert-info">
+                No tienes pagos registrados todavía.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Período</th>
+                            <th>NIS</th>
+                            <th>Fecha de pago</th>
+                            <th>Monto</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pago in Model)
+                        {
+                            <tr>
+                                <td>@pago.Periodo</td>
+                                <td>@pago.NIS</td>
+                                <td>@pago.FechaPago.ToString("dd/MM/yyyy")</td>
+                                <td>@pago.Monto.ToString("C", CultureInfo.GetCultureInfo("es-CR"))</td>
+                                <td>
+                                    <span class="badge bg-success">@pago.Estado</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </main>
+</body>
+</html>

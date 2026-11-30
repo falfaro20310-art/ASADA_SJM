@@ -18,5 +18,5 @@ public class Recibo
 
     public DateTime FechaEmision { get; set; } = DateTime.Now;
 
-    public List<PagoDTO> Pagos { get; set; } = new List<PagoDTO>();
+    public List<HistorialPagoDTO> Pagos { get; set; } = new List<HistorialPagoDTO>();
 }

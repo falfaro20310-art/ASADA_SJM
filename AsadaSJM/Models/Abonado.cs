@@ -41,5 +41,5 @@ public class Abonado
 
     public ICollection<Recibo> Recibos { get; set; } = new List<Recibo>();
 
-    public List<PagoDTO> Pagos { get; set; } = new List<PagoDTO>();
+    public List<HistorialPagoDTO> Pagos { get; set; } = new List<HistorialPagoDTO>();
 }

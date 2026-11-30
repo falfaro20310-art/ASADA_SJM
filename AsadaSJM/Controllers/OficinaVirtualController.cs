@@ -300,6 +300,27 @@ public class OficinaVirtualController : Controller
     }
     #endregion
 
+    #region Mis Pagos
+    [HttpGet]
+    public async Task<IActionResult> MisPagos()
+    {
+        int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+        if (idUsuario is null)
+        {
+            return RedirectToAction("Login", "Account");
+        }
+
+        var pagos = await _context.Database
+            .SqlQueryRaw<HistorialPagoDTO>(
+                "EXEC [dbo].[SP_ConsultarHistorialPagos] @IdUsuario = {0}",
+                idUsuario.Value)
+            .ToListAsync();
+
+        return View(pagos);
+    }
+    #endregion
+
     #region Mi Consumo
     // Mi consumo de agua con filtro de fechas
     [HttpGet]
