@@ -1,20 +1,74 @@
 @model List<Recibo>
-@{ ViewData["Title"] = "Recibos"; }
+@{
+    ViewData["Title"] = "Recibos";
+}
+
+@if (TempData["Mensaje"] is string msg)
+{
+    <div class="alert alert-success">@msg</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
 
 <div class="panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">Recibos</h2>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalEmitirRecibo">
+            <i class="bi bi-plus-circle"></i> Emitir recibo
+        </button>
+    </div>
+
     <table class="table table-asada mb-0">
         <thead><tr><th>Recibo</th><th>Abonado</th><th>Monto</th><th>Fecha</th><th></th></tr></thead>
         <tbody>
-        @foreach (var r in Model)
-        {
-            <tr>
-                <td>#R-@r.IdRecibo.ToString("000")</td>
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td>#R-@r.IdRecibo.ToString("000")</td>
                     <td>@r.IdAbonado</td>
-                <td>₡@r.Monto.ToString("N0")</td>
-                <td>@r.FechaEmision.ToShortDateString()</td>
-                <td><i class="bi bi-download"></i></td>
-            </tr>
-        }
+                    <td>₡@r.Monto.ToString("N0")</td>
+                    <td>@r.FechaEmision.ToShortDateString()</td>
+                    <td><i class="bi bi-download"></i></td>
+                </tr>
+            }
         </tbody>
     </table>
+</div>
+
+<div class="modal fade" id="modalEmitirRecibo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form asp-action="EmitirRecibo" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <div class="modal-header">
+                <h5 class="modal-title">Emitir recibo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Abonado</label>
+                    <select name="IdAbonado" class="form-select" asp-items="ViewBag.Abonados" required>
+                        <option value="">-- Seleccione un abonado --</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Período</label>
+                    <input type="text" name="Periodo" class="form-control" placeholder="Ej: 2026-12" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Consumo (m³)</label>
+                    <input type="number" step="0.01" min="0" name="ConsumoM3" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Fecha de vencimiento</label>
+                    <input type="date" name="FechaVencimiento" class="form-control" required />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-success">Emitir</button>
+            </div>
+        </form>
+    </div>
 </div>

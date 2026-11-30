@@ -217,25 +217,27 @@ public class HomeController : Controller
             : hoy.AddDays(1);
 
         await using (var comando = new SqlCommand(@"
-            SELECT
-                COUNT(*) AS TotalRecibos,
-                COALESCE(SUM(
-                    CASE
-                        WHEN r.FechaVencimiento < @Corte
-                         AND r.Monto > COALESCE(p.TotalPagado, 0)
-                        THEN 1 ELSE 0
-                    END
-                ), 0) AS VencidosPendientes
-            FROM dbo.RECIBO AS r
-            OUTER APPLY
-            (
-                SELECT SUM(pg.Monto) AS TotalPagado
-                FROM dbo.PAGO AS pg
-                WHERE pg.IdRecibo = r.IdRecibo
-                  AND pg.FechaPago < @Corte
-            ) AS p
-            WHERE r.FechaEmision >= @Inicio
-              AND r.FechaEmision < @Fin;", conexion))
+        SELECT
+            COUNT(*) AS TotalRecibos,
+            COALESCE(SUM(
+                CASE
+                    WHEN r.FechaVencimiento < @Corte
+                     AND pg.IdPago IS NULL
+                    THEN 1 ELSE 0
+                END
+            ), 0) AS VencidosPendientes
+        FROM dbo.RECIBO AS r
+        OUTER APPLY
+        (
+            SELECT TOP (1) p.IdPago
+            FROM dbo.PAGO AS p
+            WHERE p.IdRecibo = r.IdRecibo
+              AND p.FechaPago < @Corte
+              -- Descomenta o ajusta si filtras por estado del pago:
+              -- AND LOWER(p.Estado) = 'pagado'
+        ) AS pg
+        WHERE r.FechaEmision >= @Inicio
+          AND r.FechaEmision < @Fin;", conexion))
         {
             AgregarPeriodo(comando, inicio, finExclusivo);
 
