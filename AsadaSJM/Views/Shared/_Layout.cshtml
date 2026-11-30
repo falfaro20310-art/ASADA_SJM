@@ -1,16 +1,8 @@
-
 @{
-    bool autenticado =
-        User.Identity?.IsAuthenticated ?? false;
-
-    bool esAdministrador =
-        User.IsInRole("Administrador");
-
-    bool esAbonado =
-        User.IsInRole("Abonado");
-
-    bool esOperativo =
-        User.IsInRole("Operativo");
+    bool autenticado = User.Identity?.IsAuthenticated ?? false;
+    bool esAdministrador = User.IsInRole("Administrador");
+    bool esAbonado = User.IsInRole("Abonado");
+    bool esOperativo = User.IsInRole("Operativo");
 
     string controladorActual =
         ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
@@ -19,14 +11,12 @@
         controladorActual == "GestionAmbiental" ||
         controladorActual == "ComunidadAmbiental";
 
-    string nombreUsuario =
-        User.Identity?.Name ?? "";
+    string nombreUsuario = User.Identity?.Name ?? "";
 
     string rolActual =
         esAdministrador ? "Administrador" :
         esOperativo ? "Operativo" :
-        esAbonado ? "Abonado" :
-        "";
+        esAbonado ? "Abonado" : "";
 }
 
 <!DOCTYPE html>
@@ -34,13 +24,9 @@
 
 <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0" />
-
-    <title>
-        @ViewData["Title"] - Sistema Web ASADA SJM
-    </title>
+    <title>@ViewData["Title"] - Sistema Web ASADA SJM</title>
 
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css"
           rel="stylesheet" />
@@ -48,262 +34,225 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css"
           rel="stylesheet" />
 
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Roboto:wght@400;500&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Roboto:wght@400;500;600;700&display=swap"
           rel="stylesheet" />
 
-    <link rel="stylesheet"
-          href="~/css/site.css"
-          asp-append-version="true" />
-
-    <link rel="stylesheet"
-          href="~/css/portal.css"
-          asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/portal.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin-panel.css" asp-append-version="true" />
 </head>
 
-<body>
+<body class="adm-body">
 
-    <nav class="sidebar">
+    <aside class="adm-sidebar" id="admSidebar">
 
-        <div class="brand">
-            <i class="bi bi-droplet-fill"></i>
-            ASADA SJM
-        </div>
+        <a class="adm-brand" asp-controller="Home" asp-action="Index">
+            <span class="adm-brand-icon"><i class="bi bi-droplet-fill"></i></span>
+            <span class="adm-brand-text">
+                <strong>ASADA SJM</strong>
+                <small>San José de la Montaña</small>
+            </span>
+        </a>
 
-        <div class="nav flex-column">
-
-            @* MENÚ DEL ADMINISTRADOR *@
+        <nav class="adm-nav">
 
             @if (esAdministrador)
             {
-                <a class="nav-link @(controladorActual == "Home" ? "active" : "")"
-                   asp-controller="Home"
-                   asp-action="Index">
-
-                    <i class="bi bi-house-fill"></i>
-                    Inicio
+                <a class="adm-link @(controladorActual == "Home" ? "active" : "")"
+                   asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-house-door-fill"></i><span>Inicio</span>
                 </a>
 
-                <a class="nav-link @(controladorActual == "Abonados" ? "active" : "")"
-                   asp-controller="Abonados"
-                   asp-action="Index">
+                <div class="adm-section">GESTIÓN</div>
 
-                    <i class="bi bi-people-fill"></i>
-                    Abonados
+                <a class="adm-link @(controladorActual == "Abonados" ? "active" : "")"
+                   asp-controller="Abonados" asp-action="Index">
+                    <i class="bi bi-people-fill"></i><span>Abonados</span>
                 </a>
 
-                <a class="nav-link @(controladorActual == "Averias" ? "active" : "")"
-                   asp-controller="Averias"
-                   asp-action="Index">
-
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                    Averías
+                <a class="adm-link @(controladorActual == "Averias" ? "active" : "")"
+                   asp-controller="Averias" asp-action="Index">
+                    <i class="bi bi-exclamation-triangle-fill"></i><span>Averías</span>
                 </a>
 
-                <a class="nav-link @(controladorActual == "EvaluacionTramites" || controladorActual == "Tramites" ? "active" : "")"
-                   asp-controller="EvaluacionTramites"
-                   asp-action="Index">
-
-                    <i class="bi bi-file-earmark-text-fill"></i>
-                    Trámites
+                <a class="adm-link @(controladorActual == "EvaluacionTramites" || controladorActual == "Tramites" ? "active" : "")"
+                   asp-controller="EvaluacionTramites" asp-action="Index">
+                    <i class="bi bi-file-earmark-text-fill"></i><span>Trámites</span>
                 </a>
 
-                <a class="nav-link @(controladorActual == "Documentos" ? "active" : "")"
-                   asp-controller="Documentos"
-                   asp-action="Index">
-
-                    <i class="bi bi-folder-fill"></i>
-                    Documentos
+                <a class="adm-link @(controladorActual == "Recibos" ? "active" : "")"
+                   asp-controller="Recibos" asp-action="Index">
+                    <i class="bi bi-receipt"></i><span>Recibos</span>
                 </a>
 
-                <a class="nav-link @(controladorActual == "Recibos" ? "active" : "")"
-                   asp-controller="Recibos"
-                   asp-action="Index">
-
-                    <i class="bi bi-receipt"></i>
-                    Recibos
+                <a class="adm-link @(controladorActual == "Documentos" ? "active" : "")"
+                   asp-controller="Documentos" asp-action="Index">
+                    <i class="bi bi-folder-fill"></i><span>Documentos</span>
                 </a>
 
-                <a class="nav-link @(controladorActual == "Expresidentes" ? "active" : "")"
-                   asp-controller="Expresidentes"
-                   asp-action="Index">
+                <div class="adm-section">INSTITUCIONAL</div>
 
-                    <i class="bi bi-person-lines-fill"></i>
-                    Presidentes
+                <a class="adm-link @(controladorActual == "Expresidentes" ? "active" : "")"
+                   asp-controller="Expresidentes" asp-action="Index">
+                    <i class="bi bi-person-lines-fill"></i><span>Presidentes</span>
                 </a>
 
-                <a class="nav-link @(controladorActual == "Galeria" ? "active" : "")"
-                   asp-controller="Galeria"
-                   asp-action="Index">
-
-                    <i class="bi bi-images"></i>
-                    Galería Fotográfica
+                <a class="adm-link @(controladorActual == "Galeria" ? "active" : "")"
+                   asp-controller="Galeria" asp-action="Index">
+                    <i class="bi bi-images"></i><span>Galería Fotográfica</span>
                 </a>
 
-                <a class="nav-link @(controladorActual == "Institucional" ? "active" : "")"
-                   asp-controller="Institucional"
-                   asp-action="Editar">
-
-                    <i class="bi bi-info-circle-fill"></i>
-                    Información institucional
+                <a class="adm-link @(controladorActual == "Institucional" ? "active" : "")"
+                   asp-controller="Institucional" asp-action="Editar">
+                    <i class="bi bi-info-circle-fill"></i><span>Información institucional</span>
                 </a>
 
-                <a class="nav-link @(esGestionAmbiental ? "active" : "")"
-                   asp-controller="GestionAmbiental"
-                   asp-action="Index">
-
-                    <i class="bi bi-tree-fill"></i>
-                    Gestión Ambiental
+                <a class="adm-link @(esGestionAmbiental ? "active" : "")"
+                   asp-controller="GestionAmbiental" asp-action="Index">
+                    <i class="bi bi-tree-fill"></i><span>Gestión Ambiental</span>
                 </a>
 
-                <a class="nav-link @(controladorActual == "Bitacora" ? "active" : "")"
-                   asp-controller="Bitacora"
-                   asp-action="Index">
+                <div class="adm-section">ADMINISTRACIÓN</div>
 
-                    <i class="bi bi-clock-history"></i>
-                    Bitácora
+                <a class="adm-link @(controladorActual == "Bitacora" ? "active" : "")"
+                   asp-controller="Bitacora" asp-action="Index">
+                    <i class="bi bi-clock-history"></i><span>Bitácora</span>
                 </a>
 
-                <a class="nav-link @(controladorActual == "Usuarios" ? "active" : "")"
-                   asp-controller="Usuarios"
-                   asp-action="Index">
-
-                    <i class="bi bi-person-badge-fill"></i>
-                    Usuarios y roles
+                <a class="adm-link @(controladorActual == "Usuarios" ? "active" : "")"
+                   asp-controller="Usuarios" asp-action="Index">
+                    <i class="bi bi-person-badge-fill"></i><span>Usuarios y roles</span>
                 </a>
 
-                @* NUEVO: MPA-02 A MPA-06 *@
-
-                <a class="nav-link @(controladorActual == "PanelAdministrativo" ? "active" : "")"
-                   asp-controller="PanelAdministrativo"
-                   asp-action="Index">
-
-                    <i class="bi bi-speedometer2"></i>
-                    Gestión del panel
-                </a>
-
-                <hr class="mx-3" />
-
-                <a class="nav-link"
-                   asp-controller="Account"
-                   asp-action="Logout">
-
-                    <i class="bi bi-box-arrow-right"></i>
-                    Cerrar sesión
+                <a class="adm-link @(controladorActual == "PanelAdministrativo" ? "active" : "")"
+                   asp-controller="PanelAdministrativo" asp-action="Index">
+                    <i class="bi bi-speedometer2"></i><span>Gestión del panel</span>
                 </a>
             }
-
-            @* MENÚ DE ABONADOS Y OPERATIVOS *@
-
             else if (autenticado)
             {
-                <a class="nav-link"
-                   asp-controller="Portal"
-                   asp-action="Index">
-
-                    <i class="bi bi-house-fill"></i>
-                    Portal
+                <a class="adm-link" asp-controller="Portal" asp-action="Index">
+                    <i class="bi bi-house-door-fill"></i><span>Portal</span>
                 </a>
 
-                <a class="nav-link @(esGestionAmbiental ? "active" : "")"
-                   asp-controller="GestionAmbiental"
-                   asp-action="Index">
-
-                    <i class="bi bi-tree-fill"></i>
-                    Gestión Ambiental
-                </a>
-
-                <hr class="mx-3" />
-
-                <a class="nav-link"
-                   asp-controller="Account"
-                   asp-action="Logout">
-
-                    <i class="bi bi-box-arrow-right"></i>
-                    Cerrar sesión
+                <a class="adm-link @(esGestionAmbiental ? "active" : "")"
+                   asp-controller="GestionAmbiental" asp-action="Index">
+                    <i class="bi bi-tree-fill"></i><span>Gestión Ambiental</span>
                 </a>
             }
-
-            @* MENÚ PÚBLICO *@
-
             else
             {
-                <a class="nav-link"
-                   asp-controller="Portal"
-                   asp-action="Index">
-
-                    <i class="bi bi-house-fill"></i>
-                    Inicio
+                <a class="adm-link" asp-controller="Portal" asp-action="Index">
+                    <i class="bi bi-house-door-fill"></i><span>Inicio</span>
                 </a>
 
-                <a class="nav-link @(esGestionAmbiental ? "active" : "")"
-                   asp-controller="GestionAmbiental"
-                   asp-action="Index">
-
-                    <i class="bi bi-tree-fill"></i>
-                    Gestión Ambiental
+                <a class="adm-link @(esGestionAmbiental ? "active" : "")"
+                   asp-controller="GestionAmbiental" asp-action="Index">
+                    <i class="bi bi-tree-fill"></i><span>Gestión Ambiental</span>
                 </a>
             }
 
+        </nav>
+
+        <div class="adm-sidebar-bottom">
+            <div class="adm-water"><i class="bi bi-droplet-half"></i></div>
+            <p>Cuidamos el agua,<br />protegemos la vida.</p>
         </div>
-    </nav>
 
-    <main class="main-content">
+    </aside>
 
-        <div class="topbar">
+    <div class="adm-main">
 
-            <div>
+        <header class="adm-topbar">
 
-                <h1>
-                    @ViewData["Title"]
-                </h1>
-
-                @if (esAdministrador)
-                {
-                    <div class="text-muted"
-                         style="font-size:14px;">
-
-                        Panel administrativo — ASADA San José de la Montaña
-
-                    </div>
-                }
-                else if (autenticado)
-                {
-                    <div class="text-muted"
-                         style="font-size:14px;">
-
-                        ASADA San José de la Montaña
-
-                    </div>
-                }
-
-            </div>
+            <button type="button" class="adm-toggle" id="admToggle" aria-label="Abrir o cerrar menú">
+                <i class="bi bi-list"></i>
+            </button>
 
             @if (autenticado)
             {
-                <div class="text-end">
+                <div class="adm-topbar-right">
+                    <div class="adm-user-icon"><i class="bi bi-person-circle"></i></div>
+                    <span class="adm-user-name">@nombreUsuario</span>
+                    <span class="adm-role">@rolActual</span>
 
-                    <div class="fw-semibold">
-                        @nombreUsuario
-                    </div>
-
-                    <span class="role-badge">
-                        @rolActual
-                    </span>
-
+                    <a class="adm-logout" asp-controller="Account" asp-action="Logout">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Cerrar sesión</span>
+                    </a>
                 </div>
             }
-        </div>
 
-        @RenderBody()
+        </header>
 
-    </main>
+        <main class="adm-content">
+
+            <section class="adm-page-header">
+
+                <div class="adm-breadcrumb">
+                    @if (esAdministrador)
+                    {
+                        <span>Panel administrativo</span>
+                        <i class="bi bi-chevron-right"></i>
+                    }
+                    <strong>@ViewData["Title"]</strong>
+                </div>
+
+                <h1>@ViewData["Title"]</h1>
+
+                @if (esAdministrador)
+                {
+                    <p>Panel administrativo — ASADA San José de la Montaña</p>
+                }
+                else if (autenticado)
+                {
+                    <p>ASADA San José de la Montaña</p>
+                }
+
+            </section>
+
+            @RenderBody()
+
+        </main>
+
+    </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
-
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/FotoGaleriaScript.js" asp-append-version="true"></script>
 
-    <script src="~/js/FotoGaleriaScript.js"
-            asp-append-version="true"></script>
+    <script>
+        (function () {
+            const toggle = document.getElementById("admToggle");
+            const sidebar = document.getElementById("admSidebar");
+
+            if (!toggle || !sidebar) {
+                return;
+            }
+
+            const esMovil = function () {
+                return window.matchMedia("(max-width: 900px)").matches;
+            };
+
+            toggle.addEventListener("click", function () {
+                if (esMovil()) {
+                    sidebar.classList.toggle("adm-open");
+                } else {
+                    document.body.classList.toggle("adm-menu-oculto");
+                }
+            });
+
+            document.addEventListener("click", function (e) {
+                if (!esMovil() || !(e.target instanceof Node)) {
+                    return;
+                }
+
+                if (!sidebar.contains(e.target) && !toggle.contains(e.target)) {
+                    sidebar.classList.remove("adm-open");
+                }
+            });
+        })();
+    </script>
 
     @await RenderSectionAsync("Scripts", required: false)
 
