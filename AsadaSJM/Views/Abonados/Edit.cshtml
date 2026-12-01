@@ -4,7 +4,7 @@
     ViewData["Title"] = "Editar abonado";
 }
 
-<div class="panel" style="max-width:520px;">
+<div class="panel" style="max-width:620px;">
     <form asp-action="Edit" method="post">
 
         <input type="hidden" asp-for="IdAbonado" />
@@ -12,103 +12,62 @@
         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
         <div class="mb-3">
-            <label class="form-label" asp-for="IdUsuario">
-                Usuario
-            </label>
-            <input asp-for="IdUsuario"
-                   class="form-control"
-                   type="number"
-                   required />
-            <span asp-validation-for="IdUsuario"
-                  class="text-danger"></span>
+            <label class="form-label" asp-for="IdUsuario">Usuario</label>
+            <select asp-for="IdUsuario" asp-items="ViewBag.Usuarios" class="form-select" required>
+                <option value="">Seleccione un usuario...</option>
+            </select>
+            <div class="form-text">El sistema guardará automáticamente el ID del usuario seleccionado.</div>
+            <span asp-validation-for="IdUsuario" class="text-danger"></span>
         </div>
 
         <div class="mb-3">
-            <label class="form-label" asp-for="NIS">
-                NIS
-            </label>
-            <input asp-for="NIS"
-                   class="form-control"
-                   required />
-            <span asp-validation-for="NIS"
-                  class="text-danger"></span>
+            <label class="form-label" asp-for="NIS">NIS</label>
+            <input asp-for="NIS" class="form-control" required />
+            <span asp-validation-for="NIS" class="text-danger"></span>
         </div>
 
         <div class="mb-3">
-            <label class="form-label" asp-for="NumeroPaja">
-                Número de paja
-            </label>
-            <input asp-for="NumeroPaja"
-                   class="form-control"
-                   required />
-            <span asp-validation-for="NumeroPaja"
-                  class="text-danger"></span>
+            <label class="form-label" asp-for="NumeroPaja">Número de paja</label>
+            <input asp-for="NumeroPaja" class="form-control" required />
+            <span asp-validation-for="NumeroPaja" class="text-danger"></span>
         </div>
 
         <div class="mb-3">
-            <label class="form-label" asp-for="NumeroFinca">
-                Número de finca
-            </label>
-            <input asp-for="NumeroFinca"
-                   class="form-control" />
-            <span asp-validation-for="NumeroFinca"
-                  class="text-danger"></span>
+            <label class="form-label" asp-for="NumeroFinca">Número de finca</label>
+            <input asp-for="NumeroFinca" class="form-control" />
+            <span asp-validation-for="NumeroFinca" class="text-danger"></span>
         </div>
 
         <div class="mb-3">
-            <label class="form-label" asp-for="NumeroPlano">
-                Número de plano
-            </label>
-            <input asp-for="NumeroPlano"
-                   class="form-control" />
-            <span asp-validation-for="NumeroPlano"
-                  class="text-danger"></span>
+            <label class="form-label" asp-for="NumeroPlano">Número de plano</label>
+            <input asp-for="NumeroPlano" class="form-control" />
+            <span asp-validation-for="NumeroPlano" class="text-danger"></span>
         </div>
 
         <div class="mb-3">
-            <label class="form-label" asp-for="Direccion">
-                Dirección
-            </label>
-            <textarea asp-for="Direccion"
-                      class="form-control"
-                      rows="3"
-                      required></textarea>
-            <span asp-validation-for="Direccion"
-                  class="text-danger"></span>
+            <label class="form-label" asp-for="Direccion">Dirección</label>
+            <textarea asp-for="Direccion" class="form-control" rows="3" required></textarea>
+            <span asp-validation-for="Direccion" class="text-danger"></span>
         </div>
 
         <div class="mb-3">
-            <label class="form-label" asp-for="IdTarifa">
-                Tarifa
-            </label>
-            <input asp-for="IdTarifa"
-                   class="form-control"
-                   type="number"
-                   required />
-            <span asp-validation-for="IdTarifa"
-                  class="text-danger"></span>
+            <label class="form-label" asp-for="IdTarifa">Tarifa</label>
+            <select asp-for="IdTarifa" asp-items="ViewBag.Tarifas" class="form-select" required>
+                <option value="">Seleccione una tarifa...</option>
+            </select>
+            <span asp-validation-for="IdTarifa" class="text-danger"></span>
         </div>
 
         <div class="mb-3">
-            <label class="form-label" asp-for="IdSector">
-                Sector
-            </label>
-            <input asp-for="IdSector"
-                   class="form-control"
-                   type="number"
-                   required />
-            <span asp-validation-for="IdSector"
-                  class="text-danger"></span>
+            <label class="form-label" asp-for="IdSector">Sector</label>
+            <select asp-for="IdSector" asp-items="ViewBag.Sectores" class="form-select" required>
+                <option value="">Seleccione un sector...</option>
+            </select>
+            <span asp-validation-for="IdSector" class="text-danger"></span>
         </div>
 
-        <button type="submit" class="btn btn-agua">
-            Guardar cambios
-        </button>
-
-        <a asp-action="Index"
-           class="btn btn-outline-secondary">
-            Cancelar
-        </a>
+        <button type="submit" class="btn btn-agua">Guardar cambios</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
 
     </form>
 </div>
