@@ -416,6 +416,448 @@ public class OficinaVirtualController : Controller
     }
 
     // =========================================================
+    // MIS TRÁMITES DEL ABONADO
+    // =========================================================
+
+    [HttpGet]
+    public IActionResult MisTramites(string? filtro)
+    {
+        int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+        if (idUsuario == null)
+        {
+            return RedirectToAction("Login", "Account");
+        }
+
+        string filtroNormalizado =
+            (filtro ?? "pendientes")
+                .Trim()
+                .ToLowerInvariant();
+
+        if (filtroNormalizado != "pendientes" &&
+            filtroNormalizado != "finalizados" &&
+            filtroNormalizado != "todos")
+        {
+            filtroNormalizado = "pendientes";
+        }
+
+        var todos =
+            new List<TramiteAbonadoResumenViewModel>();
+
+        const string consulta = @"
+            SELECT
+                t.IdTramite,
+                ISNULL(s.NumeroTramite, '') AS NumeroTramite,
+                tt.Nombre AS TipoTramite,
+                ISNULL(a.NIS, '') AS NIS,
+                ISNULL(a.NumeroPaja, '') AS NumeroPaja,
+                t.FechaSolicitud,
+                t.Estado,
+                t.FechaFinalizacion,
+                ISNULL(t.Observaciones, '') AS Observaciones
+            FROM TRAMITE t
+            INNER JOIN TIPO_TRAMITE tt
+                ON tt.IdTipoTramite = t.IdTipoTramite
+            LEFT JOIN ABONADO a
+                ON a.IdAbonado = t.IdAbonado
+            LEFT JOIN SOLICITUD_DISPONIBILIDAD_HIDRICA s
+                ON s.IdTramite = t.IdTramite
+            WHERE t.IdUsuario = @IdUsuario
+            ORDER BY
+                t.FechaSolicitud DESC,
+                t.IdTramite DESC;";
+
+        using (SqlConnection connection =
+            new SqlConnection(
+                ObtenerConnectionString()))
+        using (SqlCommand command =
+            new SqlCommand(
+                consulta,
+                connection))
+        {
+            command.Parameters.Add(
+                "@IdUsuario",
+                SqlDbType.Int).Value =
+                    idUsuario.Value;
+
+            connection.Open();
+
+            using SqlDataReader reader =
+                command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                int idTramite =
+                    Convert.ToInt32(
+                        reader["IdTramite"]);
+
+                string numeroTramite =
+                    reader["NumeroTramite"]?.ToString()
+                    ?? string.Empty;
+
+                string estado =
+                    reader["Estado"]?.ToString()
+                    ?? string.Empty;
+
+                DateTime? fechaFinalizacion =
+                    reader["FechaFinalizacion"] == DBNull.Value
+                        ? null
+                        : Convert.ToDateTime(
+                            reader["FechaFinalizacion"]);
+
+                todos.Add(
+                    new TramiteAbonadoResumenViewModel
+                    {
+                        IdTramite = idTramite,
+
+                        NumeroTramite =
+                            string.IsNullOrWhiteSpace(
+                                numeroTramite)
+                                ? $"TR-{idTramite:000000}"
+                                : numeroTramite,
+
+                        TipoTramite =
+                            reader["TipoTramite"]?.ToString()
+                            ?? "Trámite",
+
+                        NIS =
+                            reader["NIS"]?.ToString()
+                            ?? string.Empty,
+
+                        NumeroPaja =
+                            reader["NumeroPaja"]?.ToString()
+                            ?? string.Empty,
+
+                        FechaSolicitud =
+                            Convert.ToDateTime(
+                                reader["FechaSolicitud"]),
+
+                        Estado = estado,
+                        FechaFinalizacion = fechaFinalizacion,
+
+                        Observaciones =
+                            reader["Observaciones"]?.ToString()
+                            ?? string.Empty,
+
+                        EsFinalizado =
+                            EsTramiteFinalizado(
+                                estado,
+                                fechaFinalizacion)
+                    });
+            }
+        }
+
+        var modelo =
+            new MisTramitesViewModel
+            {
+                Filtro = filtroNormalizado,
+                TotalTramites = todos.Count,
+                TotalPendientes = todos.Count(x => !x.EsFinalizado),
+                TotalFinalizados = todos.Count(x => x.EsFinalizado)
+            };
+
+        modelo.Tramites =
+            filtroNormalizado switch
+            {
+                "finalizados" =>
+                    todos
+                        .Where(x => x.EsFinalizado)
+                        .ToList(),
+
+                "todos" => todos,
+
+                _ =>
+                    todos
+                        .Where(x => !x.EsFinalizado)
+                        .ToList()
+            };
+
+        return View(modelo);
+    }
+
+
+    // =========================================================
+    // DETALLE Y SEGUIMIENTO DE UN TRÁMITE PROPIO
+    // =========================================================
+
+    [HttpGet]
+    public IActionResult DetalleTramite(int id)
+    {
+        int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+        if (idUsuario == null)
+        {
+            return RedirectToAction("Login", "Account");
+        }
+
+        string connectionString =
+            ObtenerConnectionString();
+
+        const string consulta = @"
+            SELECT TOP 1
+                t.IdTramite,
+                ISNULL(s.NumeroTramite, '') AS NumeroTramite,
+                tt.Nombre AS TipoTramite,
+                ISNULL(a.NIS, '') AS NIS,
+                ISNULL(a.NumeroPaja, '') AS NumeroPaja,
+                t.FechaSolicitud,
+                t.Estado,
+                t.FechaFinalizacion,
+                ISNULL(t.Observaciones, '') AS Observaciones,
+                ISNULL(s.PropositoDisponibilidad, '') AS PropositoDisponibilidad,
+                ISNULL(s.DescripcionProyecto, '') AS DescripcionProyecto
+            FROM TRAMITE t
+            INNER JOIN TIPO_TRAMITE tt
+                ON tt.IdTipoTramite = t.IdTipoTramite
+            LEFT JOIN ABONADO a
+                ON a.IdAbonado = t.IdAbonado
+            LEFT JOIN SOLICITUD_DISPONIBILIDAD_HIDRICA s
+                ON s.IdTramite = t.IdTramite
+            WHERE
+                t.IdTramite = @IdTramite
+                AND t.IdUsuario = @IdUsuario;";
+
+        DetalleTramiteAbonadoViewModel? modelo = null;
+
+        using (SqlConnection connection =
+            new SqlConnection(
+                connectionString))
+        using (SqlCommand command =
+            new SqlCommand(
+                consulta,
+                connection))
+        {
+            command.Parameters.Add(
+                "@IdTramite",
+                SqlDbType.Int).Value = id;
+
+            command.Parameters.Add(
+                "@IdUsuario",
+                SqlDbType.Int).Value =
+                    idUsuario.Value;
+
+            connection.Open();
+
+            using SqlDataReader reader =
+                command.ExecuteReader();
+
+            if (reader.Read())
+            {
+                int idTramite =
+                    Convert.ToInt32(
+                        reader["IdTramite"]);
+
+                string numeroTramite =
+                    reader["NumeroTramite"]?.ToString()
+                    ?? string.Empty;
+
+                modelo =
+                    new DetalleTramiteAbonadoViewModel
+                    {
+                        IdTramite = idTramite,
+
+                        NumeroTramite =
+                            string.IsNullOrWhiteSpace(
+                                numeroTramite)
+                                ? $"TR-{idTramite:000000}"
+                                : numeroTramite,
+
+                        TipoTramite =
+                            reader["TipoTramite"]?.ToString()
+                            ?? "Trámite",
+
+                        NIS =
+                            reader["NIS"]?.ToString()
+                            ?? string.Empty,
+
+                        NumeroPaja =
+                            reader["NumeroPaja"]?.ToString()
+                            ?? string.Empty,
+
+                        FechaSolicitud =
+                            Convert.ToDateTime(
+                                reader["FechaSolicitud"]),
+
+                        Estado =
+                            reader["Estado"]?.ToString()
+                            ?? string.Empty,
+
+                        FechaFinalizacion =
+                            reader["FechaFinalizacion"] == DBNull.Value
+                                ? null
+                                : Convert.ToDateTime(
+                                    reader["FechaFinalizacion"]),
+
+                        Observaciones =
+                            reader["Observaciones"]?.ToString()
+                            ?? string.Empty,
+
+                        PropositoDisponibilidad =
+                            reader["PropositoDisponibilidad"]?.ToString()
+                            ?? string.Empty,
+
+                        DescripcionProyecto =
+                            reader["DescripcionProyecto"]?.ToString()
+                            ?? string.Empty
+                    };
+            }
+        }
+
+        if (modelo == null)
+        {
+            return NotFound(
+                "No se encontró el trámite solicitado dentro de su cuenta.");
+        }
+
+        // -----------------------------------------------------
+        // Cargar línea de tiempo
+        // -----------------------------------------------------
+
+        const string consultaSeguimiento = @"
+            SELECT
+                IdSeguimiento,
+                ISNULL(Comentario, '') AS Comentario,
+                ISNULL(EstadoAnterior, '') AS EstadoAnterior,
+                ISNULL(EstadoNuevo, '') AS EstadoNuevo,
+                Fecha
+            FROM TRAMITE_SEGUIMIENTO
+            WHERE IdTramite = @IdTramite
+            ORDER BY
+                Fecha ASC,
+                IdSeguimiento ASC;";
+
+        using (SqlConnection connection =
+            new SqlConnection(
+                connectionString))
+        using (SqlCommand command =
+            new SqlCommand(
+                consultaSeguimiento,
+                connection))
+        {
+            command.Parameters.Add(
+                "@IdTramite",
+                SqlDbType.Int).Value = id;
+
+            connection.Open();
+
+            using SqlDataReader reader =
+                command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                modelo.Seguimiento.Add(
+                    new SeguimientoTramiteAbonadoViewModel
+                    {
+                        IdSeguimiento =
+                            Convert.ToInt32(
+                                reader["IdSeguimiento"]),
+
+                        Comentario =
+                            reader["Comentario"]?.ToString()
+                            ?? string.Empty,
+
+                        EstadoAnterior =
+                            reader["EstadoAnterior"]?.ToString()
+                            ?? string.Empty,
+
+                        EstadoNuevo =
+                            reader["EstadoNuevo"]?.ToString()
+                            ?? string.Empty,
+
+                        Fecha =
+                            Convert.ToDateTime(
+                                reader["Fecha"])
+                    });
+            }
+        }
+
+        // -----------------------------------------------------
+        // Cargar documentos finales disponibles
+        // -----------------------------------------------------
+
+        const string consultaDocumentos = @"
+            SELECT
+                IdDocumento,
+                NombreArchivo,
+                FechaCarga
+            FROM TRAMITE_DOCUMENTO
+            WHERE
+                IdTramite = @IdTramite
+                AND TipoDocumento = 'ConstanciaDisponibilidadHidrica'
+            ORDER BY
+                FechaCarga DESC,
+                IdDocumento DESC;";
+
+        using (SqlConnection connection =
+            new SqlConnection(
+                connectionString))
+        using (SqlCommand command =
+            new SqlCommand(
+                consultaDocumentos,
+                connection))
+        {
+            command.Parameters.Add(
+                "@IdTramite",
+                SqlDbType.Int).Value = id;
+
+            connection.Open();
+
+            using SqlDataReader reader =
+                command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                modelo.DocumentosFinales.Add(
+                    new DocumentoTramiteAbonadoViewModel
+                    {
+                        IdDocumento =
+                            Convert.ToInt32(
+                                reader["IdDocumento"]),
+
+                        NombreArchivo =
+                            reader["NombreArchivo"]?.ToString()
+                            ?? "Documento final",
+
+                        FechaCarga =
+                            Convert.ToDateTime(
+                                reader["FechaCarga"])
+                    });
+            }
+        }
+
+        return View(modelo);
+    }
+
+
+    private static bool EsTramiteFinalizado(
+        string? estado,
+        DateTime? fechaFinalizacion)
+    {
+        if (fechaFinalizacion.HasValue)
+        {
+            return true;
+        }
+
+        string valor =
+            (estado ?? string.Empty)
+                .Trim()
+                .ToLowerInvariant();
+
+        return valor is
+            "aprobado" or
+            "aprobada" or
+            "rechazado" or
+            "rechazada" or
+            "finalizado" or
+            "finalizada" or
+            "completado" or
+            "completada" or
+            "cerrado" or
+            "cerrada";
+    }
+
+
+    // =========================================================
     // REPORTE DE AVERÍAS (MRA-01 a MRA-06)
     // =========================================================
 

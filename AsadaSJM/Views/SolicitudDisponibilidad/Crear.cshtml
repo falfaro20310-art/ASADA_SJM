@@ -1,9 +1,14 @@
-﻿@model AsadaSJM.Models.SolicitudDisponibilidadViewModel
+@model AsadaSJM.Models.SolicitudDisponibilidadViewModel
 
 @{
     Layout = null;
     ViewData["Title"] = "Solicitud de disponibilidad hídrica";
 
+    bool esAdministrador = User.IsInRole("Administrador");
+    var solicitantes = ViewBag.SolicitantesAdmin as List<AsadaSJM.Models.SolicitudUsuarioOpcion> ?? new List<AsadaSJM.Models.SolicitudUsuarioOpcion>();
+    var pajas = ViewBag.PajasAdmin as List<AsadaSJM.Models.SolicitudPajaOpcion> ?? new List<AsadaSJM.Models.SolicitudPajaOpcion>();
+    string controladorInicio = esAdministrador ? "Home" : "OficinaVirtual";
+    string controladorRegreso = esAdministrador ? "GestionTramites" : "OficinaVirtual";
     var nombreUsuario = User.Identity?.Name;
 
     if (string.IsNullOrWhiteSpace(nombreUsuario))
@@ -248,7 +253,7 @@
         <aside class="sidebar" id="sidebar">
 
             <a class="brand"
-               asp-controller="OficinaVirtual"
+               asp-controller="@controladorInicio"
                asp-action="Index">
 
                 <span class="brand-icon">
@@ -263,6 +268,16 @@
             </a>
 
             <nav class="side-navigation">
+                @if (esAdministrador)
+                {
+                    <a class="side-link" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door-fill"></i><span>Inicio administrativo</span></a>
+                    <div class="side-section">GESTIÓN DE TRÁMITES</div>
+                    <a class="side-link" asp-controller="GestionTramites" asp-action="Index"><i class="bi bi-file-earmark-text"></i><span>Gestión de trámites</span></a>
+                    <a class="side-link active" asp-controller="SolicitudDisponibilidad" asp-action="Crear"><i class="bi bi-plus-circle"></i><span>Nuevo trámite</span></a>
+                    <a class="side-link" asp-controller="EvaluacionTramites" asp-action="Index"><i class="bi bi-clipboard-check"></i><span>Evaluación de trámites</span></a>
+                }
+                else
+                {
 
                 <a class="side-link"
                    asp-controller="OficinaVirtual"
@@ -375,6 +390,7 @@
 
                 </a>
 
+                }
             </nav>
 
             <div class="sidebar-bottom">
@@ -546,6 +562,42 @@
 
 
                     <div asp-validation-summary="ModelOnly"></div>
+
+                    @if (esAdministrador)
+                    {
+                        <section class="panel form-panel">
+                            <div class="panel-heading">
+                                <div><span class="eyebrow">REGISTRO ADMINISTRATIVO</span><h2>Cuenta del solicitante</h2><p>El trámite se asociará al usuario seleccionado, no a la cuenta del administrador.</p></div>
+                                <div class="heading-icon"><i class="bi bi-person-check"></i></div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label asp-for="IdUsuarioSolicitante" class="form-label">Usuario solicitante <span class="required-mark">*</span></label>
+                                    <select asp-for="IdUsuarioSolicitante" class="form-select" required>
+                                        <option value="">Seleccione una cuenta de abonado...</option>
+                                        @foreach (var usuario in solicitantes)
+                                        {
+                                            <option value="@usuario.IdUsuario" data-nombre="@usuario.Nombre">@usuario.Texto</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="IdUsuarioSolicitante" class="field-validation-error"></span>
+                                    <div class="form-text">Si no existe la cuenta, regístrela primero en <a asp-controller="Abonados" asp-action="Index">Abonados</a> o Usuarios y roles.</div>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="IdAbonadoSolicitante" class="form-label">Paja asociada (opcional)</label>
+                                    <select asp-for="IdAbonadoSolicitante" class="form-select">
+                                        <option value="">Sin paja asociada / nueva conexión</option>
+                                        @foreach (var paja in pajas)
+                                        {
+                                            <option value="@paja.IdAbonado" data-usuario="@paja.IdUsuario">@paja.Texto</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="IdAbonadoSolicitante" class="field-validation-error"></span>
+                                    <div class="form-text">Solo se muestran pajas activas que pertenecen al usuario seleccionado.</div>
+                                </div>
+                            </div>
+                        </section>
+                    }
 
 
                     <!-- INFORMACIÓN DEL SOLICITANTE -->
@@ -1057,7 +1109,7 @@
                     <!-- ACCIONES -->
                     <div class="form-actions">
 
-                        <a asp-controller="OficinaVirtual"
+                        <a asp-controller="@controladorRegreso"
                            asp-action="Index"
                            class="secondary-button">
 
@@ -1070,7 +1122,7 @@
                                 class="primary-button">
 
                             <i class="bi bi-send-fill"></i>
-                            Enviar solicitud
+                            @(esAdministrador ? "Registrar trámite" : "Enviar solicitud")
 
                         </button>
 
@@ -1195,6 +1247,27 @@
 
                     actualizarAutorizacion();
                     actualizarDocumentosSegregacion();
+
+            const solicitanteAdmin = document.getElementById("IdUsuarioSolicitante");
+            const pajaAdmin = document.getElementById("IdAbonadoSolicitante");
+            const nombreSolicitante = document.getElementById("NombreSolicitante");
+            if (solicitanteAdmin && pajaAdmin) {
+                function filtrarPajas() {
+                    const id = solicitanteAdmin.value;
+                    for (const opcion of pajaAdmin.options) {
+                        const visible = !opcion.value || opcion.dataset.usuario === id;
+                        opcion.hidden = !visible;
+                        opcion.disabled = !visible;
+                    }
+                    if (pajaAdmin.selectedOptions[0]?.disabled) pajaAdmin.value = "";
+                }
+                solicitanteAdmin.addEventListener("change", function () {
+                    pajaAdmin.value = "";
+                    filtrarPajas();
+                    if (nombreSolicitante) nombreSolicitante.value = solicitanteAdmin.selectedOptions[0]?.dataset.nombre || "";
+                });
+                filtrarPajas();
+            }
     </script>
 
 </body>

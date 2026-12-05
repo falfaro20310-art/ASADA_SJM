@@ -47,19 +47,27 @@ public class EvaluacionTramitesController : Controller
         using SqlConnection connection =
             new SqlConnection(connectionString);
 
+        // Listar todos los trámites. Solo un expediente de disponibilidad hídrica
+        // con sus datos específicos puede abrir el evaluador de nueve requisitos.
         const string consulta = @"
-            SELECT
-                t.IdTramite,
-                s.NumeroTramite,
-                s.NombreSolicitante,
-                t.FechaSolicitud,
-                t.Estado,
-                s.EsSegregacionFraccionamiento
-            FROM TRAMITE t
-            INNER JOIN SOLICITUD_DISPONIBILIDAD_HIDRICA s
-                ON s.IdTramite = t.IdTramite
-            ORDER BY t.FechaSolicitud DESC,
-                     t.IdTramite DESC;";
+            SELECT t.IdTramite,
+                   COALESCE(NULLIF(s.NumeroTramite, ''), CONCAT('T-', t.IdTramite)) AS NumeroTramite,
+                   COALESCE(NULLIF(s.NombreSolicitante, ''), LTRIM(RTRIM(CONCAT(u.Nombres, ' ', u.PrimerApellido, ' ', u.SegundoApellido)))) AS NombreSolicitante,
+                   tt.Nombre AS TipoTramite,
+                   t.FechaSolicitud, t.Estado,
+                   COALESCE(s.EsSegregacionFraccionamiento, 0) AS EsSegregacionFraccionamiento,
+                   CAST(CASE WHEN tt.Nombre COLLATE Latin1_General_CI_AI = 'Disponibilidad Hidrica' THEN 1 ELSE 0 END AS bit) AS EsTipoDisponibilidad,
+                   CAST(CASE WHEN s.IdTramite IS NOT NULL AND tt.Nombre COLLATE Latin1_General_CI_AI = 'Disponibilidad Hidrica' THEN 1 ELSE 0 END AS bit) AS TieneExpedienteDisponibilidad
+            FROM dbo.TRAMITE t
+            INNER JOIN dbo.TIPO_TRAMITE tt ON tt.IdTipoTramite = t.IdTipoTramite
+            LEFT JOIN dbo.USUARIO u ON u.IdUsuario = t.IdUsuario
+            OUTER APPLY (
+                SELECT TOP (1) sd.IdTramite, sd.NumeroTramite, sd.NombreSolicitante, sd.EsSegregacionFraccionamiento
+                FROM dbo.SOLICITUD_DISPONIBILIDAD_HIDRICA sd
+                WHERE sd.IdTramite = t.IdTramite
+                ORDER BY sd.NumeroTramite
+            ) s
+            ORDER BY t.FechaSolicitud DESC, t.IdTramite DESC;";
 
         using SqlCommand comando =
             new SqlCommand(
@@ -96,9 +104,10 @@ public class EvaluacionTramitesController : Controller
                         lector["Estado"]?.ToString()
                         ?? string.Empty,
 
-                    EsSegregacionFraccionamiento =
-                        Convert.ToBoolean(
-                            lector["EsSegregacionFraccionamiento"])
+                    EsSegregacionFraccionamiento = Convert.ToBoolean(lector["EsSegregacionFraccionamiento"]),
+                    TipoTramite = lector["TipoTramite"]?.ToString() ?? string.Empty,
+                    EsTipoDisponibilidad = Convert.ToBoolean(lector["EsTipoDisponibilidad"]),
+                    TieneExpedienteDisponibilidad = Convert.ToBoolean(lector["TieneExpedienteDisponibilidad"])
                 });
         }
 
@@ -450,7 +459,9 @@ public class EvaluacionTramitesController : Controller
             FROM TRAMITE t
             INNER JOIN SOLICITUD_DISPONIBILIDAD_HIDRICA s
                 ON s.IdTramite = t.IdTramite
-            WHERE t.IdTramite = @IdTramite;";
+            INNER JOIN TIPO_TRAMITE tt ON tt.IdTipoTramite = t.IdTipoTramite
+            WHERE t.IdTramite = @IdTramite
+              AND tt.Nombre COLLATE Latin1_General_CI_AI = 'Disponibilidad Hidrica';";
 
         using SqlCommand comando =
             new SqlCommand(

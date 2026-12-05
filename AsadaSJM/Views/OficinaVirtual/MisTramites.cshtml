@@ -1,0 +1,244 @@
+@model AsadaSJM.Models.MisTramitesViewModel
+
+@{
+    ViewData["Title"] = "Mis trámites";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mis trámites | ASADA SJM</title>
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css"
+          rel="stylesheet" />
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet" />
+
+    <link rel="stylesheet" href="~/css/oficina-virtual.css" />
+
+    <style>
+        body {
+            background: #f6f8fb;
+        }
+
+        .tramites-wrap {
+            max-width: 1100px;
+        }
+
+        .metric-card {
+            border: 0;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(31, 53, 90, .08);
+        }
+
+        .tramite-card {
+            border: 0;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(31, 53, 90, .08);
+        }
+
+        .tramite-number {
+            font-weight: 700;
+            color: #0b4f8a;
+        }
+
+        .filter-tabs .btn {
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+    <main class="container py-4 tramites-wrap">
+
+        <a asp-controller="OficinaVirtual"
+           asp-action="Index"
+           class="btn btn-outline-secondary mb-4">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver a la Oficina Virtual
+        </a>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+            <div>
+                <h1 class="h3 mb-1">Mis trámites</h1>
+                <p class="text-muted mb-0">
+                    Consulta el estado y seguimiento de las solicitudes asociadas a tu cuenta.
+                </p>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card metric-card h-100">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">Pendientes</div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong class="fs-3">@Model.TotalPendientes</strong>
+                            <i class="bi bi-hourglass-split fs-3 text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card metric-card h-100">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">Finalizados</div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong class="fs-3">@Model.TotalFinalizados</strong>
+                            <i class="bi bi-check-circle fs-3 text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card metric-card h-100">
+                    <div class="card-body">
+                        <div class="text-muted small mb-1">Total</div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong class="fs-3">@Model.TotalTramites</strong>
+                            <i class="bi bi-file-earmark-text fs-3 text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-tabs d-flex flex-wrap gap-2 mb-4">
+            <a asp-controller="OficinaVirtual"
+               asp-action="MisTramites"
+               asp-route-filtro="pendientes"
+               class="btn @(Model.Filtro == "pendientes" ? "btn-primary" : "btn-outline-primary")">
+                Pendientes
+                <span class="badge text-bg-light ms-1">@Model.TotalPendientes</span>
+            </a>
+
+            <a asp-controller="OficinaVirtual"
+               asp-action="MisTramites"
+               asp-route-filtro="finalizados"
+               class="btn @(Model.Filtro == "finalizados" ? "btn-primary" : "btn-outline-primary")">
+                Finalizados
+                <span class="badge text-bg-light ms-1">@Model.TotalFinalizados</span>
+            </a>
+
+            <a asp-controller="OficinaVirtual"
+               asp-action="MisTramites"
+               asp-route-filtro="todos"
+               class="btn @(Model.Filtro == "todos" ? "btn-primary" : "btn-outline-primary")">
+                Todos
+                <span class="badge text-bg-light ms-1">@Model.TotalTramites</span>
+            </a>
+        </div>
+
+        @if (Model.Tramites.Count == 0)
+        {
+            <div class="alert alert-info d-flex align-items-center gap-2">
+                <i class="bi bi-info-circle"></i>
+
+                @if (Model.Filtro == "pendientes")
+                {
+                    <span>No tienes trámites pendientes en este momento.</span>
+                }
+                else if (Model.Filtro == "finalizados")
+                {
+                    <span>Todavía no tienes trámites finalizados.</span>
+                }
+                else
+                {
+                    <span>Todavía no existen trámites asociados a tu cuenta.</span>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var tramite in Model.Tramites)
+                {
+                    string estado = tramite.Estado.Trim().ToLowerInvariant();
+
+                    string badge = estado switch
+                    {
+                        "aprobado" or "aprobada" => "bg-success",
+                        "rechazado" or "rechazada" => "bg-danger",
+                        "pendiente" => "bg-warning text-dark",
+                        "en revisión" or "en revision" => "bg-primary",
+                        _ => tramite.EsFinalizado ? "bg-success" : "bg-secondary"
+                    };
+
+                    <div class="col-12">
+                        <div class="card tramite-card">
+                            <div class="card-body p-4">
+
+                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                                    <div>
+                                        <div class="tramite-number fs-5">
+                                            @tramite.NumeroTramite
+                                        </div>
+
+                                        <div class="fw-semibold mt-1">
+                                            @tramite.TipoTramite
+                                        </div>
+                                    </div>
+
+                                    <span class="badge @badge fs-6">
+                                        @tramite.Estado
+                                    </span>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-4">
+                                        <div class="text-muted small">Fecha de solicitud</div>
+                                        <div>@tramite.FechaSolicitud.ToString("dd/MM/yyyy HH:mm")</div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <div class="text-muted small">NIS</div>
+                                        <div>
+                                            @(string.IsNullOrWhiteSpace(tramite.NIS)
+                                                ? "No asociado"
+                                                : tramite.NIS)
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <div class="text-muted small">Número de paja</div>
+                                        <div>
+                                            @(string.IsNullOrWhiteSpace(tramite.NumeroPaja)
+                                                ? "No asociado"
+                                                : tramite.NumeroPaja)
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @if (tramite.EsFinalizado && tramite.FechaFinalizacion.HasValue)
+                                {
+                                    <div class="text-muted small mb-3">
+                                        Finalizado el
+                                        @tramite.FechaFinalizacion.Value.ToString("dd/MM/yyyy HH:mm")
+                                    </div>
+                                }
+
+                                <a asp-controller="OficinaVirtual"
+                                   asp-action="DetalleTramite"
+                                   asp-route-id="@tramite.IdTramite"
+                                   class="btn btn-outline-primary">
+                                    <i class="bi bi-clock-history me-1"></i>
+                                    Ver seguimiento
+                                </a>
+
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+    </main>
+
+</body>
+</html>
