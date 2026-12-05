@@ -1,4 +1,4 @@
-﻿using AsadaSJM.Models;
+using AsadaSJM.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -25,10 +25,13 @@ public class SolicitudDisponibilidadController : Controller
     // =========================================================
 
     [HttpGet]
-    public IActionResult Crear()
+    public async Task<IActionResult> Crear()
     {
         var modelo =
             new SolicitudDisponibilidadViewModel();
+
+        if (User.IsInRole("Administrador"))
+            await CargarSolicitantesAdminAsync();
 
         return View(modelo);
     }
@@ -43,6 +46,22 @@ public class SolicitudDisponibilidadController : Controller
     public async Task<IActionResult> Crear(
         SolicitudDisponibilidadViewModel modelo)
     {
+        bool esAdministrador = User.IsInRole("Administrador");
+        if (esAdministrador)
+        {
+            await CargarSolicitantesAdminAsync();
+            if (!modelo.IdUsuarioSolicitante.HasValue || modelo.IdUsuarioSolicitante <= 0)
+                ModelState.AddModelError(nameof(modelo.IdUsuarioSolicitante), "Seleccione el usuario solicitante.");
+        }
+        else
+        {
+            // Un abonado no puede registrar solicitudes a nombre de otra cuenta.
+            modelo.IdUsuarioSolicitante = null;
+            modelo.IdAbonadoSolicitante = null;
+            ModelState.Remove(nameof(modelo.IdUsuarioSolicitante));
+            ModelState.Remove(nameof(modelo.IdAbonadoSolicitante));
+        }
+
         // -----------------------------------------------------
         // Validaciones MTG-01
         // -----------------------------------------------------
@@ -190,9 +209,13 @@ public class SolicitudDisponibilidadController : Controller
         }
 
 
-        int? idAbonado =
-            await ObtenerIdAbonadoAsync(
-                idUsuario.Value);
+        int idUsuarioActor = idUsuario.Value;
+        int? idAbonado = esAdministrador
+            ? modelo.IdAbonadoSolicitante
+            : await ObtenerIdAbonadoAsync(idUsuarioActor);
+
+        if (esAdministrador)
+            idUsuario = modelo.IdUsuarioSolicitante;
 
 
         using SqlConnection connection =
@@ -212,6 +235,42 @@ public class SolicitudDisponibilidadController : Controller
 
         try
         {
+            if (esAdministrador)
+            {
+                // Verificar nuevamente contra la BD, sin confiar en los selectores del navegador.
+                const string validarSolicitante = @"
+                    SELECT COUNT(*)
+                    FROM dbo.USUARIO u
+                    WHERE u.IdUsuario = @IdUsuario AND u.Estado = 1
+                      AND EXISTS (
+                          SELECT 1 FROM dbo.AspNetUserRoles ur
+                          INNER JOIN dbo.AspNetRoles r ON r.Id = ur.RoleId
+                          WHERE ur.UserId = u.IdNetUser AND r.Name = 'Abonado'
+                      );";
+                using var validarUsuario = new SqlCommand(validarSolicitante, connection, transaction);
+                validarUsuario.Parameters.Add("@IdUsuario", System.Data.SqlDbType.Int).Value = idUsuario!.Value;
+                if (Convert.ToInt32(await validarUsuario.ExecuteScalarAsync()) != 1)
+                    ModelState.AddModelError(nameof(modelo.IdUsuarioSolicitante), "Seleccione una cuenta de abonado activa.");
+
+                if (idAbonado.HasValue)
+                {
+                    const string validarPaja = @"
+                        SELECT COUNT(*) FROM dbo.ABONADO
+                        WHERE IdAbonado = @IdAbonado AND IdUsuario = @IdUsuario AND Estado = 1;";
+                    using var validarAbonado = new SqlCommand(validarPaja, connection, transaction);
+                    validarAbonado.Parameters.Add("@IdAbonado", System.Data.SqlDbType.Int).Value = idAbonado.Value;
+                    validarAbonado.Parameters.Add("@IdUsuario", System.Data.SqlDbType.Int).Value = idUsuario.Value;
+                    if (Convert.ToInt32(await validarAbonado.ExecuteScalarAsync()) != 1)
+                        ModelState.AddModelError(nameof(modelo.IdAbonadoSolicitante), "La paja seleccionada no pertenece al solicitante o no está activa.");
+                }
+
+                if (!ModelState.IsValid)
+                {
+                    transaction.Rollback();
+                    return View(modelo);
+                }
+            }
+
             // =================================================
             // Obtener tipo de trámite
             // =================================================
@@ -550,15 +609,30 @@ public class SolicitudDisponibilidadController : Controller
             // Confirmar
             // =================================================
 
+            // Registrar quién ingresó la solicitud en nombre del abonado.
+            if (esAdministrador)
+            {
+                const string insertarSeguimiento = @"
+                    INSERT INTO dbo.TRAMITE_SEGUIMIENTO
+                        (IdTramite, IdUsuario, Comentario, EstadoAnterior, EstadoNuevo, Fecha)
+                    VALUES (@IdTramite, @IdUsuario, @Comentario, NULL, 'Pendiente', GETDATE());";
+                using var seguimiento = new SqlCommand(insertarSeguimiento, connection, transaction);
+                seguimiento.Parameters.AddWithValue("@IdTramite", idTramite);
+                seguimiento.Parameters.AddWithValue("@IdUsuario", idUsuarioActor);
+                seguimiento.Parameters.AddWithValue("@Comentario", "Solicitud ingresada por la administración en nombre del solicitante.");
+                await seguimiento.ExecuteNonQueryAsync();
+            }
+
             transaction.Commit();
 
+            if (esAdministrador)
+            {
+                TempData["MensajeGestionTramites"] = $"Solicitud {numeroTramite} registrada correctamente.";
+                return RedirectToAction("Detalle", "GestionTramites", new { id = idTramite });
+            }
 
-            TempData["NumeroTramite"] =
-                numeroTramite;
-
-
-            return RedirectToAction(
-                nameof(Crear));
+            TempData["NumeroTramite"] = numeroTramite;
+            return RedirectToAction(nameof(Crear));
         }
         catch
         {
@@ -590,6 +664,57 @@ public class SolicitudDisponibilidadController : Controller
         }
     }
 
+
+    // =========================================================
+    // CATÁLOGOS PARA REGISTRO ADMINISTRATIVO
+    // =========================================================
+    private async Task CargarSolicitantesAdminAsync()
+    {
+        var usuarios = new List<SolicitudUsuarioOpcion>();
+        var pajas = new List<SolicitudPajaOpcion>();
+        ViewBag.SolicitantesAdmin = usuarios;
+        ViewBag.PajasAdmin = pajas;
+        string? cs = _configuration.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(cs)) return;
+
+        const string sql = @"
+            SELECT u.IdUsuario,
+                   LTRIM(RTRIM(CONCAT(u.Nombres, ' ', u.PrimerApellido, ' ', u.SegundoApellido))) AS Nombre,
+                   u.Identificacion, u.CorreoElectronico,
+                   a.IdAbonado, a.NIS, a.NumeroPaja
+            FROM dbo.USUARIO u
+            LEFT JOIN dbo.ABONADO a ON a.IdUsuario = u.IdUsuario AND a.Estado = 1
+            WHERE u.Estado = 1 AND EXISTS (
+                SELECT 1 FROM dbo.AspNetUserRoles ur
+                INNER JOIN dbo.AspNetRoles r ON r.Id = ur.RoleId
+                WHERE ur.UserId = u.IdNetUser AND r.Name = 'Abonado'
+            )
+            ORDER BY Nombre, u.IdUsuario, a.NumeroPaja;";
+        await using var conn = new SqlConnection(cs);
+        await using var cmd = new SqlCommand(sql, conn);
+        await conn.OpenAsync();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        var ids = new HashSet<int>();
+        while (await reader.ReadAsync())
+        {
+            int id = Convert.ToInt32(reader["IdUsuario"]);
+            string nombre = reader["Nombre"]?.ToString() ?? string.Empty;
+            if (ids.Add(id))
+                usuarios.Add(new SolicitudUsuarioOpcion
+                {
+                    IdUsuario = id,
+                    Nombre = nombre,
+                    Texto = $"{nombre} — {reader["Identificacion"]} — {reader["CorreoElectronico"]}"
+                });
+            if (reader["IdAbonado"] != DBNull.Value)
+                pajas.Add(new SolicitudPajaOpcion
+                {
+                    IdUsuario = id,
+                    IdAbonado = Convert.ToInt32(reader["IdAbonado"]),
+                    Texto = $"Paja {reader["NumeroPaja"]} — NIS {reader["NIS"]}"
+                });
+        }
+    }
 
     // =========================================================
     // USUARIO ACTUAL

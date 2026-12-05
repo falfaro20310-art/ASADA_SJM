@@ -2,6 +2,9 @@ namespace AsadaSJM.Models.ViewModels;
 
 public class EvaluacionTramiteListaViewModel
 {
+    public string TipoTramite { get; set; } = string.Empty;
+    public bool TieneExpedienteDisponibilidad { get; set; }
+    public bool EsTipoDisponibilidad { get; set; }
     public int IdTramite { get; set; }
     public string NumeroTramite { get; set; } = string.Empty;
     public string NombreSolicitante { get; set; } = string.Empty;

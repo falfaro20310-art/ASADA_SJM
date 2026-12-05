@@ -1,9 +1,13 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace AsadaSJM.Models;
 
 public class SolicitudDisponibilidadViewModel
 {
+    // Solo se usan si el operador autenticado es Administrador.
+    public int? IdUsuarioSolicitante { get; set; }
+    public int? IdAbonadoSolicitante { get; set; }
+
     [Required(ErrorMessage = "El nombre del solicitante es obligatorio.")]
     [StringLength(200)]
     [Display(Name = "Nombre del solicitante")]
@@ -60,4 +64,18 @@ public class SolicitudDisponibilidadViewModel
 
     [Display(Name = "Minuta de rechazo")]
     public IFormFile? MinutaRechazo { get; set; }
+}
+
+public sealed class SolicitudUsuarioOpcion
+{
+    public int IdUsuario { get; set; }
+    public string Nombre { get; set; } = string.Empty;
+    public string Texto { get; set; } = string.Empty;
+}
+
+public sealed class SolicitudPajaOpcion
+{
+    public int IdUsuario { get; set; }
+    public int IdAbonado { get; set; }
+    public string Texto { get; set; } = string.Empty;
 }
