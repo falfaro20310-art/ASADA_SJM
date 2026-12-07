@@ -219,12 +219,12 @@ public class OficinaVirtualController : Controller
 
         return View(recibos);
     }
-#endregion
+    #endregion
 
     #region Recibos Pendientes
-    // Recibos pendientes del abonado 
+    // Recibos pendientes del abonado
     [HttpGet]
-    public IActionResult RecibosPendientes()
+    public async Task<IActionResult> RecibosPendientes()
     {
         int? idUsuario = ObtenerIdUsuarioAutenticado();
 
@@ -235,35 +235,34 @@ public class OficinaVirtualController : Controller
 
         var recibos = new List<ReciboPendienteViewModel>();
 
-        using SqlConnection connection =
-            new SqlConnection(ObtenerConnectionString());
-
-        using SqlCommand command = new SqlCommand(
-            "SP_ConsultarRecibosPendientes",
-            connection);
-
-        command.CommandType = CommandType.StoredProcedure;
-
-        command.Parameters.Add("@IdUsuario", SqlDbType.Int)
-            .Value = idUsuario.Value;
-
-        connection.Open();
-
-        using SqlDataReader reader = command.ExecuteReader();
-
-        while (reader.Read())
+        using (SqlConnection connection = new SqlConnection(ObtenerConnectionString()))
+        using (SqlCommand command = new SqlCommand("SP_ConsultarRecibosPendientes", connection))
         {
-            recibos.Add(new ReciboPendienteViewModel
+            command.CommandType = CommandType.StoredProcedure;
+            command.Parameters.Add("@IdUsuario", SqlDbType.Int).Value = idUsuario.Value;
+
+            await connection.OpenAsync();
+
+            using SqlDataReader reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
             {
-                IdRecibo = Convert.ToInt32(reader["IdRecibo"]),
-                NIS = reader["NIS"]?.ToString() ?? "",
-                Periodo = reader["Periodo"]?.ToString() ?? "",
-                Monto = Convert.ToDecimal(reader["Monto"]),
-                FechaVencimiento =
-                    Convert.ToDateTime(reader["FechaVencimiento"]),
-                Estado = reader["Estado"]?.ToString() ?? ""
-            });
+                recibos.Add(new ReciboPendienteViewModel
+                {
+                    IdRecibo = Convert.ToInt32(reader["IdRecibo"]),
+                    NIS = reader["NIS"]?.ToString() ?? "",
+                    Periodo = reader["Periodo"]?.ToString() ?? "",
+                    Monto = Convert.ToDecimal(reader["Monto"]),
+                    FechaVencimiento = Convert.ToDateTime(reader["FechaVencimiento"]),
+                    Estado = reader["Estado"]?.ToString() ?? ""
+                });
+            }
         }
+
+        var canalesPago = await _context.Database
+            .SqlQueryRaw<FormaPagoDTO>("EXEC dbo.SP_FormasPagoActivas")
+            .ToListAsync();
+
+        ViewBag.CanalesPago = canalesPago;
 
         return View(recibos);
     }
@@ -272,7 +271,7 @@ public class OficinaVirtualController : Controller
     #region Pagar Recibos Pendientes 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> PagarRecibo(int idRecibo)
+    public async Task<IActionResult> PagarRecibo(int idRecibo, int idFormaPago, decimal monto, string? referencia = null)
     {
         int? idUsuario = ObtenerIdUsuarioAutenticado();
 
@@ -281,21 +280,30 @@ public class OficinaVirtualController : Controller
             return Json(new { ok = false, mensaje = "Inicia sesión para realizar un pago." });
         }
 
+        if (idFormaPago <= 0)
+        {
+            return Json(new { ok = false, mensaje = "Debes seleccionar un método de pago válido." });
+        }
+
+        if (monto <= 0)
+        {
+            return Json(new { ok = false, mensaje = "Debes ingresar un monto mayor a cero." });
+        }
+
         try
         {
-            int idFormaPago = 1;
-
             await _context.Database.ExecuteSqlRawAsync(
-                "EXEC [dbo].[SP_PagarReciboPendiente] @IdUsuario = {0}, @IdRecibo = {1}, @IdFormaPago = {2}",
+                "EXEC [dbo].[SP_PagarReciboPendiente] @IdUsuario = {0}, @IdRecibo = {1}, @IdFormaPago = {2}, @Monto = {3}",
                 idUsuario.Value,
                 idRecibo,
-                idFormaPago);
+                idFormaPago,
+                monto);
 
             return Json(new { ok = true, mensaje = "El pago se realizó correctamente." });
         }
         catch (Exception)
         {
-            return Json(new { ok = false, mensaje = "No se pudo realizar el pago. Verifica el estado del recibo." });
+            return Json(new { ok = false, mensaje = "No se pudo realizar el pago. Intenta nuevamente." });
         }
     }
     #endregion

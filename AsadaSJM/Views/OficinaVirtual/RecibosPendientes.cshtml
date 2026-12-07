@@ -34,9 +34,9 @@
         else
         {
             <div class="table-responsive">
-                <div id="estado-pago-alertas" 
-                    data-exito="@TempData["MensajeExito"]" 
-                    data-error="@TempData["MensajeError"]">
+                <div id="estado-pago-alertas"
+                     data-exito="@TempData["MensajeExito"]"
+                     data-error="@TempData["MensajeError"]">
                 </div>
                 <table class="table table-striped table-hover align-middle">
                     <thead>
@@ -63,11 +63,14 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <form asp-controller="OficinaVirtual" asp-action="PagarRecibo" method="post" class="d-inline form-pagar" data-id-recibo="@recibo.IdRecibo">
-                                        @Html.AntiForgeryToken()
-                                        <input type="hidden" name="idRecibo" value="@recibo.IdRecibo" />
-                                        <button type="submit" class="btn btn-primary">Pagar</button>
-                                    </form>
+                                    <button type="button"
+                                            class="btn btn-primary btn-abrir-pago"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalPagarRecibo"
+                                            data-id-recibo="@recibo.IdRecibo"
+                                            data-monto="@recibo.Monto.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)">
+                                        Pagar
+                                    </button>
                                 </td>
                             </tr>
                         }
@@ -75,8 +78,11 @@
                 </table>
             </div>
         }
+
+        @await Html.PartialAsync("_PagarReciboPartial")
     </main>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/Sweetalert2.js"></script>
     <script src="~/js/AlertasPagoScript.js" asp-append-version="true"></script>
 </body>
