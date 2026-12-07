@@ -1,0 +1,60 @@
+﻿@using AsadaSJM.Models.Pagos
+@{
+    var canalesPago = ViewBag.CanalesPago as IEnumerable<FormaPagoDTO>;
+}
+
+<div class="modal fade" id="modalPagarRecibo" tabindex="-1" aria-labelledby="modalPagarLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="formPagarRecibo" asp-controller="OficinaVirtual" asp-action="PagarRecibo" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalPagarLabel">Pagar recibo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+
+                <div class="modal-body">
+                    <input type="hidden" id="pagoIdRecibo" name="idRecibo" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Monto del recibo</label>
+                        <input type="text" id="montoReferenciaTexto" class="form-control" readonly />
+                    </div>
+
+                    <!-- Dropdown de método de pago -->
+                    <div class="mb-3">
+                        <label for="pagoIdFormaPago" class="form-label">Método de pago</label>
+                        <select id="pagoIdFormaPago" name="idFormaPago" class="form-select" required>
+                            <option value="">-- Seleccione un método de pago --</option>
+                            @if (canalesPago != null)
+                            {
+                                foreach (var canal in canalesPago)
+                                {
+                                    <option value="@canal.IdFormaPago">@canal.Nombre</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Campo para escribir el monto -->
+                    <div class="mb-3">
+                        <label for="pagoMonto" class="form-label">Monto a pagar</label>
+                        <input type="number"
+                               step="0.01"
+                               min="0.01"
+                               id="pagoMonto"
+                               name="monto"
+                               class="form-control"
+                               required />
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" id="btnPagarModal" class="btn btn-primary">Pagar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

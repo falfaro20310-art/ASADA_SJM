@@ -1,8 +1,12 @@
-﻿using AsadaSJM.Models;
+﻿
+using AsadaSJM.Data;
+using AsadaSJM.Models;
+using AsadaSJM.Models.Pagos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -17,17 +21,16 @@ public class OficinaVirtualController : Controller
 {
     private readonly IConfiguration _configuration;
     private readonly IWebHostEnvironment _environment;
+    private readonly ApplicationDbContext _context;
 
-    public OficinaVirtualController(
-        IConfiguration configuration,
-        IWebHostEnvironment environment)
+    public OficinaVirtualController(IConfiguration configuration, IWebHostEnvironment environment, ApplicationDbContext context)
     {
         _configuration = configuration;
         _environment = environment;
+        _context = context;
     }
 
-    // Métodos auxiliares 
-
+    #region Obtener Id del Usuario Autenticado 
     private int? ObtenerIdUsuarioAutenticado()
     {
         string? valor = User.FindFirst("IdUsuario")?.Value;
@@ -39,7 +42,9 @@ public class OficinaVirtualController : Controller
 
         return idUsuario;
     }
+    #endregion
 
+    #region Obtener Conexión BD
     private string ObtenerConnectionString()
     {
         string? connectionString =
@@ -53,11 +58,12 @@ public class OficinaVirtualController : Controller
 
         return connectionString;
     }
+    #endregion
 
+    #region Index
     // Inicio de la Oficina Virtual del abonado
-
     [HttpGet]
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
         int? idUsuario = ObtenerIdUsuarioAutenticado();
 
@@ -119,11 +125,19 @@ public class OficinaVirtualController : Controller
             Sector = reader["Sector"]?.ToString() ?? ""
         };
 
+        // Canales de Pago
+        var canalesPago = await _context.Database
+        .SqlQueryRaw<FormaPagoDTO>("EXEC dbo.SP_FormasPagoActivas")
+        .ToListAsync();
+
+        ViewBag.CanalesPago = canalesPago;
+
         return View(modelo);
     }
+#endregion
 
+    #region Mis Recibos
     // Mis recibos del abonado 
-
     [HttpGet]
     public IActionResult MisRecibos()
     {
@@ -205,11 +219,12 @@ public class OficinaVirtualController : Controller
 
         return View(recibos);
     }
+    #endregion
 
-    // Recibos pendientes del abonado 
-
+    #region Recibos Pendientes
+    // Recibos pendientes del abonado
     [HttpGet]
-    public IActionResult RecibosPendientes()
+    public async Task<IActionResult> RecibosPendientes()
     {
         int? idUsuario = ObtenerIdUsuarioAutenticado();
 
@@ -220,41 +235,102 @@ public class OficinaVirtualController : Controller
 
         var recibos = new List<ReciboPendienteViewModel>();
 
-        using SqlConnection connection =
-            new SqlConnection(ObtenerConnectionString());
-
-        using SqlCommand command = new SqlCommand(
-            "SP_ConsultarRecibosPendientes",
-            connection);
-
-        command.CommandType = CommandType.StoredProcedure;
-
-        command.Parameters.Add("@IdUsuario", SqlDbType.Int)
-            .Value = idUsuario.Value;
-
-        connection.Open();
-
-        using SqlDataReader reader = command.ExecuteReader();
-
-        while (reader.Read())
+        using (SqlConnection connection = new SqlConnection(ObtenerConnectionString()))
+        using (SqlCommand command = new SqlCommand("SP_ConsultarRecibosPendientes", connection))
         {
-            recibos.Add(new ReciboPendienteViewModel
+            command.CommandType = CommandType.StoredProcedure;
+            command.Parameters.Add("@IdUsuario", SqlDbType.Int).Value = idUsuario.Value;
+
+            await connection.OpenAsync();
+
+            using SqlDataReader reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
             {
-                IdRecibo = Convert.ToInt32(reader["IdRecibo"]),
-                NIS = reader["NIS"]?.ToString() ?? "",
-                Periodo = reader["Periodo"]?.ToString() ?? "",
-                Monto = Convert.ToDecimal(reader["Monto"]),
-                FechaVencimiento =
-                    Convert.ToDateTime(reader["FechaVencimiento"]),
-                Estado = reader["Estado"]?.ToString() ?? ""
-            });
+                recibos.Add(new ReciboPendienteViewModel
+                {
+                    IdRecibo = Convert.ToInt32(reader["IdRecibo"]),
+                    NIS = reader["NIS"]?.ToString() ?? "",
+                    Periodo = reader["Periodo"]?.ToString() ?? "",
+                    Monto = Convert.ToDecimal(reader["Monto"]),
+                    FechaVencimiento = Convert.ToDateTime(reader["FechaVencimiento"]),
+                    Estado = reader["Estado"]?.ToString() ?? ""
+                });
+            }
         }
+
+        var canalesPago = await _context.Database
+            .SqlQueryRaw<FormaPagoDTO>("EXEC dbo.SP_FormasPagoActivas")
+            .ToListAsync();
+
+        ViewBag.CanalesPago = canalesPago;
 
         return View(recibos);
     }
+    #endregion
 
-    // Mi consumo de agua con filtro de fechas 
+    #region Pagar Recibos Pendientes 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> PagarRecibo(int idRecibo, int idFormaPago, decimal monto, string? referencia = null)
+    {
+        int? idUsuario = ObtenerIdUsuarioAutenticado();
 
+        if (idUsuario is null)
+        {
+            return Json(new { ok = false, mensaje = "Inicia sesión para realizar un pago." });
+        }
+
+        if (idFormaPago <= 0)
+        {
+            return Json(new { ok = false, mensaje = "Debes seleccionar un método de pago válido." });
+        }
+
+        if (monto <= 0)
+        {
+            return Json(new { ok = false, mensaje = "Debes ingresar un monto mayor a cero." });
+        }
+
+        try
+        {
+            await _context.Database.ExecuteSqlRawAsync(
+                "EXEC [dbo].[SP_PagarReciboPendiente] @IdUsuario = {0}, @IdRecibo = {1}, @IdFormaPago = {2}, @Monto = {3}",
+                idUsuario.Value,
+                idRecibo,
+                idFormaPago,
+                monto);
+
+            return Json(new { ok = true, mensaje = "El pago se realizó correctamente." });
+        }
+        catch (Exception)
+        {
+            return Json(new { ok = false, mensaje = "No se pudo realizar el pago. Intenta nuevamente." });
+        }
+    }
+    #endregion
+
+    #region Mis Pagos
+    [HttpGet]
+    public async Task<IActionResult> MisPagos()
+    {
+        int? idUsuario = ObtenerIdUsuarioAutenticado();
+
+        if (idUsuario is null)
+        {
+            return RedirectToAction("Login", "Account");
+        }
+
+        var pagos = await _context.Database
+            .SqlQueryRaw<HistorialPagoDTO>(
+                "EXEC [dbo].[SP_ConsultarHistorialPagos] @IdUsuario = {0}",
+                idUsuario.Value)
+            .ToListAsync();
+
+        return View(pagos);
+    }
+    #endregion
+
+    #region Mi Consumo
+    // Mi consumo de agua con filtro de fechas
     [HttpGet]
     public IActionResult MiConsumo(
         DateTime? fechaInicio,
@@ -326,9 +402,10 @@ public class OficinaVirtualController : Controller
 
         return View(modelo);
     }
+    #endregion
 
+    #region Descargar Recibo
     // Para descargar el PDF del recibo, si está disponible.
-
     [HttpGet]
     public IActionResult DescargarRecibo(int id)
     {
@@ -414,6 +491,7 @@ public class OficinaVirtualController : Controller
             "application/pdf",
             Path.GetFileName(rutaCompleta));
     }
+    #endregion
 
     // =========================================================
     // MIS TRÁMITES DEL ABONADO
@@ -1127,4 +1205,3 @@ public class OficinaVirtualController : Controller
         return View(modelo);
     }
 }
-
