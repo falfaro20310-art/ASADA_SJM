@@ -1,0 +1,62 @@
+@model AsadaSJM.Models.ViewModels.GestionTramiteDetalleViewModel
+@{
+    ViewData["Title"] = "Seguimiento administrativo";
+    var t = Model.Tramite;
+    var clase = t.Estado.Trim().ToUpperInvariant() switch { "APROBADO" => "bg-success", "RECHAZADO" => "bg-danger", _ => t.EsFinalizado ? "bg-secondary" : "bg-warning text-dark" };
+}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div><h2 class="mb-1">@t.NumeroTramite</h2><p class="text-muted mb-0">@t.TipoTramite · Seguimiento administrativo</p></div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver a trámites</a>
+            @if (t.EsDisponibilidad)
+            {
+                <a asp-controller="EvaluacionTramites" asp-action="Detalle" asp-route-id="@t.IdTramite" class="btn btn-primary">@(t.EsFinalizado ? "Ver expediente" : "Evaluar solicitud")</a>
+            }
+            @if (t.EsDisponibilidad && t.TieneConstancia)
+            {
+                <a asp-controller="EvaluacionTramites" asp-action="DescargarConstancia" asp-route-id="@t.IdTramite" class="btn btn-outline-success">Descargar constancia</a>
+            }
+        </div>
+    </div>
+    @if (TempData["MensajeGestionTramites"] is string mensaje)
+    {
+        <div class="alert alert-success">@mensaje</div>
+    }
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-transparent d-flex justify-content-between align-items-center"><strong>Información del trámite</strong><span class="badge @clase">@t.Estado</span></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6"><div class="text-muted small">Solicitante</div><strong>@t.Solicitante</strong></div>
+                <div class="col-md-6"><div class="text-muted small">Identificación del usuario</div>@t.Identificacion</div>
+                <div class="col-md-3"><div class="text-muted small">Número de paja</div>@(string.IsNullOrWhiteSpace(t.NumeroPaja) ? "No asociado" : t.NumeroPaja)</div>
+                <div class="col-md-3"><div class="text-muted small">NIS</div>@(string.IsNullOrWhiteSpace(t.NIS) ? "No asociado" : t.NIS)</div>
+                <div class="col-md-3"><div class="text-muted small">Fecha de solicitud</div>@t.FechaSolicitud.ToString("dd/MM/yyyy HH:mm")</div>
+                <div class="col-md-3"><div class="text-muted small">Fecha de finalización</div>@(t.FechaFinalizacion?.ToString("dd/MM/yyyy HH:mm") ?? "No registrada")</div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(t.Observaciones))
+            {
+                <div class="alert alert-secondary mt-3 mb-0"><strong>Observaciones:</strong> @t.Observaciones</div>
+            }
+        </div>
+    </div>
+    <div class="card shadow-sm">
+        <div class="card-header bg-transparent"><strong>Historial de seguimiento</strong></div>
+        <div class="card-body">
+            @if (Model.Seguimiento.Count == 0)
+            {
+                <p class="text-muted">No hay movimientos de seguimiento registrados.</p>
+            }
+            @foreach (var movimiento in Model.Seguimiento)
+            {
+                <div class="border-start border-primary border-3 ps-3 pb-3 mb-3">
+                    <div class="small text-muted">@movimiento.Fecha.ToString("dd/MM/yyyy HH:mm")</div>
+                    <div class="fw-semibold">@(string.IsNullOrWhiteSpace(movimiento.EstadoAnterior) ? movimiento.EstadoNuevo : $"{movimiento.EstadoAnterior} → {movimiento.EstadoNuevo}")</div>
+                    @if (!string.IsNullOrWhiteSpace(movimiento.Responsable)) { <div class="small text-muted">Registrado por: @movimiento.Responsable</div> }
+                    @if (!string.IsNullOrWhiteSpace(movimiento.Comentario)) { <p class="mb-0 mt-1">@movimiento.Comentario</p> }
+                </div>
+            }
+            <div class="border-start border-secondary border-3 ps-3"><div class="small text-muted">@t.FechaSolicitud.ToString("dd/MM/yyyy HH:mm")</div><strong>Solicitud registrada</strong></div>
+        </div>
+    </div>
+</div>
