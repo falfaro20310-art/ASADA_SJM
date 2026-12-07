@@ -2,45 +2,73 @@
 
 @{
     bool isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole("Administrador");
-
-    // Quemado como prueba
-    var placeholderSets = new List<(string Main, string Mini1, string Mini2, string Mini3)>()
-    {
-        // Set 1 (People)
-        ("https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-1.2.1&auto=format&fit=crop&w=870&q=80", 
-         "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?ixlib=rb-1.2.1&auto=format&fit=crop&w=871&q=80", 
-         "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?ixlib=rb-1.2.1&auto=format&fit=crop&w=848&q=80", 
-         "https://images.unsplash.com/photo-1462804993656-fac4ff489837?ixlib=rb-1.2.1&auto=format&fit=crop&w=870&q=80"),
-        
-        // Set 2 (Nature)
-        ("https://images.unsplash.com/photo-1444464666168-49d633b86797?ixlib=rb-1.2.1&auto=format&fit=crop&w=869&q=80", 
-         "https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?ixlib=rb-1.2.1&auto=format&fit=crop&w=870&q=80", 
-         "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?ixlib=rb-1.2.1&auto=format&fit=crop&w=974&q=80", 
-         "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?ixlib=rb-1.2.1&auto=format&fit=crop&w=870&q=80")
-    };
-    int totalSets = placeholderSets.Count;
-    int indexCounter = 0;
 }
 
-<div class="row g-4 col-14">
+<div class="row g-4">
     @if (Model != null && Model.Any())
     {
         @foreach (var item in Model)
         {
-            var currentSet = placeholderSets[indexCounter % totalSets];
-            indexCounter++;
+            var urls = item.Fotos?
+                .Select(f => f.RutaImagen)
+                .Where(u => !string.IsNullOrWhiteSpace(u))
+                .ToList() ?? new List<string>();
+
+            var mainImg = urls.ElementAtOrDefault(0);
+            var mini1 = urls.ElementAtOrDefault(1);
+            var mini2 = urls.ElementAtOrDefault(2);
+            var mini3 = urls.ElementAtOrDefault(3);
 
             <div class="col-12 col-md-6 col-lg-4">
                 <div class="card bg-light p-3 rounded-4 shadow-sm border-0 h-100 card-galeria" style="cursor: pointer;" data-id="@item.IdGaleria">
-                    
-                    <!-- Imágenes quemadas -->
-                    <img src="@currentSet.Main" alt="@item.Titulo" class="img-fluid rounded-3 mb-3 w-100 object-fit-cover" style="height: 180px; cursor: pointer;">
 
-                    <div class="row g-2 mb-3">
-                        <div class="col-4"><img src="@currentSet.Mini1" alt="Mini 1" class="img-fluid rounded-2 w-100 object-fit-cover" style="height: 60px; cursor: pointer;"></div>
-                        <div class="col-4"><img src="@currentSet.Mini2" alt="Mini 2" class="img-fluid rounded-2 w-100 object-fit-cover" style="height: 60px; cursor: pointer;"></div>
-                        <div class="col-4"><img src="@currentSet.Mini3" alt="Mini 3" class="img-fluid rounded-2 w-100 object-fit-cover" style="height: 60px; cursor: pointer;"></div>
-                    </div>
+                    @if (urls.Any())
+                    {
+                        <img src="@mainImg"
+                             alt="@item.Titulo"
+                             class="img-fluid rounded-3 mb-3 w-100 object-fit-cover"
+                             style="height: 180px; cursor: pointer;" />
+
+                        @if (urls.Count > 1)
+                        {
+                            <div class="row g-2 mb-3">
+                                @if (!string.IsNullOrWhiteSpace(mini1))
+                                {
+                                    <div class="col-4">
+                                        <img src="@mini1"
+                                             alt="Mini 1 - @item.Titulo"
+                                             class="img-fluid rounded-2 w-100 object-fit-cover"
+                                             style="height: 60px; cursor: pointer;" />
+                                    </div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(mini2))
+                                {
+                                    <div class="col-4">
+                                        <img src="@mini2"
+                                             alt="Mini 2 - @item.Titulo"
+                                             class="img-fluid rounded-2 w-100 object-fit-cover"
+                                             style="height: 60px; cursor: pointer;" />
+                                    </div>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(mini3))
+                                {
+                                    <div class="col-4">
+                                        <img src="@mini3"
+                                             alt="Mini 3 - @item.Titulo"
+                                             class="img-fluid rounded-2 w-100 object-fit-cover"
+                                             style="height: 60px; cursor: pointer;" />
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-column align-items-center justify-content-center bg-white border rounded-3 mb-3 text-muted" style="height: 180px;">
+                            <i class="bi bi-image fs-3 mb-1"></i>
+                            <span class="small">Esta galería no tiene fotos</span>
+                        </div>
+                    }
 
                     <h2 class="h6 fw-bold text-dark mb-1" style="cursor: pointer;">@item.Titulo</h2>
 

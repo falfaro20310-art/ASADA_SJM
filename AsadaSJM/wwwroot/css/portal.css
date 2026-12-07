@@ -79,7 +79,7 @@ footer a:hover{ color:#fff; }
 
 .mqs-09__viewport {
     display: flex;
-    gap: var(--gap);
+    gap: 16px;
     overflow: hidden;
 }
 

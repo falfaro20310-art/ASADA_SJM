@@ -21,7 +21,7 @@ namespace AsadaSJM.Services.Galeria
             {
                 IQueryable<GaleriaEntidad> query = _context.Galerias.AsNoTracking();
 
-                if(soloActivas)
+                if (soloActivas)
                 {
                     query = query.Where(g => g.Estado);
                 }
@@ -33,7 +33,13 @@ namespace AsadaSJM.Services.Galeria
                     Titulo = g.Titulo,
                     Descripcion = g.Descripcion,
                     Fecha = g.Fecha,
-                    Estado = g.Estado
+                    Estado = g.Estado,
+                    Fotos = g.Fotos.Select(f => new FotoGaleriaDTO
+                    {
+                        IdFoto = f.IdFoto,
+                        IdGaleria = f.IdGaleria,
+                        RutaImagen = f.RutaImagen
+                    }).ToList()
                 }).ToListAsync();
 
                 return ValidacionDTO<List<GaleriaDTO>>.Exito(listaGalerias, "Galerías obtenidas correctamente.");
@@ -45,18 +51,14 @@ namespace AsadaSJM.Services.Galeria
             }
         }
 
-        public async Task<ValidacionDTO<GaleriaDTO>> ObtenerGaleriaPorIdAsync(int id, bool soloActivas = true)
+        public async Task<ValidacionDTO<GaleriaDTO>> ObtenerGaleriaPorIdAsync(int id)
         {
             try
             {
-                IQueryable<GaleriaEntidad> query = _context.Galerias.AsNoTracking().Where(g => g.IdGaleria == id);
-
-                if (soloActivas)
-                {
-                    query = query.Where(g => g.Estado);
-                }
-
-                GaleriaDTO? galeria = await query.Select(g => new GaleriaDTO
+                GaleriaDTO? galeria = await _context.Galerias
+                    .AsNoTracking()
+                    .Where(g => g.IdGaleria == id)
+                    .Select(g => new GaleriaDTO
                     {
                         IdGaleria = g.IdGaleria,
                         IdUsuario = g.IdUsuario,
@@ -69,10 +71,10 @@ namespace AsadaSJM.Services.Galeria
 
                 if (galeria == null)
                 {
-                    return ValidacionDTO<GaleriaDTO>.Fallo("La galería solicitada no existe o no está disponible.");
+                    return ValidacionDTO<GaleriaDTO>.Fallo("La galería solicitada no existe.");
                 }
 
-                return ValidacionDTO<GaleriaDTO>.Exito(galeria, "Galería y fotos cargadas correctamente.");
+                return ValidacionDTO<GaleriaDTO>.Exito(galeria, "Galería cargada correctamente.");
             }
             catch (Exception ex)
             {

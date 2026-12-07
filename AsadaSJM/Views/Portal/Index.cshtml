@@ -1,4 +1,7 @@
 @using System.Data
+@using AsadaSJM.Models
+@using AsadaSJM.Services.Galeria
+@inject IGaleriaService GaleriaService
 
 @{
     Layout = "_LayoutNoAuth";
@@ -10,6 +13,48 @@
 
     var noticiasPublicas =
         ViewBag.NoticiasPublicas as DataTable;
+
+    //Galería
+    var resultadoGalerias = await GaleriaService.ListarGaleriasAsync(soloActivas: true);
+
+    var fotosAleatorias = (resultadoGalerias.EsValido && resultadoGalerias.Datos != null)
+        ? resultadoGalerias.Datos
+            .SelectMany(g => g.Fotos ?? new List<FotoGaleriaDTO>())
+            .Select(f => f.RutaImagen)
+            .Where(url => !string.IsNullOrWhiteSpace(url))
+            .OrderBy(_ => Random.Shared.Next())
+            .ToList()
+        : new List<string>();
+
+    var gradientes = new[]
+    {
+        "linear-gradient(135deg,#7a9c7a,#3f6b8f)",
+        "linear-gradient(135deg,#3f6b8f,#004A99)",
+        "linear-gradient(135deg,#2D5A27,#5a8c52)"
+    };
+
+    int tilesPorGrupo = 6;
+    int totalFotos = fotosAleatorias.Count;
+
+    var fila1 = Enumerable.Range(0, tilesPorGrupo)
+        .Select(i => new
+        {
+            Url = i < totalFotos ? fotosAleatorias[i] : null,
+            Gradiente = gradientes[i % gradientes.Length]
+        })
+        .ToList();
+
+    var fila2 = Enumerable.Range(0, tilesPorGrupo)
+        .Select(i =>
+        {
+            int idxFoto = tilesPorGrupo + i;
+            return new
+            {
+                Url = idxFoto < totalFotos ? fotosAleatorias[idxFoto] : null,
+                Gradiente = gradientes[i % gradientes.Length]
+            };
+        })
+        .ToList();
 }
 
 @functions {
@@ -281,103 +326,84 @@
                 <div class="mqs-09__wall"
                      aria-hidden="true">
 
+                    <!-- FILA 1 -->
                     <div class="mqs-09__viewport">
 
                         <div class="mqs-09__group"
                              style="--speed:48s">
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#7a9c7a,#3f6b8f)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#3f6b8f,#004A99)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#2D5A27,#5a8c52)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#7a9c7a,#3f6b8f)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#3f6b8f,#004A99)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#2D5A27,#5a8c52)"></span>
-
+                            @foreach (var tile in fila1)
+                            {
+                                if (!string.IsNullOrWhiteSpace(tile.Url))
+                                {
+                                    <span class="mqs-09__tile"
+                                          style="min-height:30vh;--g:@tile.Gradiente;background-image:url('@tile.Url');background-size:cover;background-position:center;background-repeat:no-repeat;"></span>
+                                }
+                                else
+                                {
+                                    <span class="mqs-09__tile"
+                                          style="min-height:30vh;--g:@tile.Gradiente;"></span>
+                                }
+                            }
                         </div>
 
                         <div class="mqs-09__group"
                              style="--speed:48s">
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#7a9c7a,#3f6b8f)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#3f6b8f,#004A99)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#2D5A27,#5a8c52)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#7a9c7a,#3f6b8f)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#3f6b8f,#004A99)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#2D5A27,#5a8c52)"></span>
-
+                            @foreach (var tile in fila1)
+                            {
+                                if (!string.IsNullOrWhiteSpace(tile.Url))
+                                {
+                                    <span class="mqs-09__tile"
+                                          style="min-height:30vh;--g:@tile.Gradiente;background-image:url('@tile.Url');background-size:cover;background-position:center;background-repeat:no-repeat;"></span>
+                                }
+                                else
+                                {
+                                    <span class="mqs-09__tile"
+                                          style="min-height:30vh;--g:@tile.Gradiente;"></span>
+                                }
+                            }
                         </div>
+
                     </div>
 
+                    <!-- FILA 2 -->
                     <div class="mqs-09__viewport">
 
                         <div class="mqs-09__group mqs-09__group--rev"
                              style="--speed:62s">
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#7a9c7a,#3f6b8f)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#3f6b8f,#004A99)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#2D5A27,#5a8c52)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#7a9c7a,#3f6b8f)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#3f6b8f,#004A99)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#2D5A27,#5a8c52)"></span>
-
+                            @foreach (var tile in fila2)
+                            {
+                                if (!string.IsNullOrWhiteSpace(tile.Url))
+                                {
+                                    <span class="mqs-09__tile"
+                                          style="min-height:30vh;--g:@tile.Gradiente;background-image:url('@tile.Url');background-size:cover;background-position:center;background-repeat:no-repeat;"></span>
+                                }
+                                else
+                                {
+                                    <span class="mqs-09__tile"
+                                          style="min-height:30vh;--g:@tile.Gradiente;"></span>
+                                }
+                            }
                         </div>
 
                         <div class="mqs-09__group mqs-09__group--rev"
                              style="--speed:62s">
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#7a9c7a,#3f6b8f)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#3f6b8f,#004A99)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#2D5A27,#5a8c52)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#7a9c7a,#3f6b8f)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#3f6b8f,#004A99)"></span>
-
-                            <span class="mqs-09__tile"
-                                  style="min-height:30vh;--g:linear-gradient(135deg,#2D5A27,#5a8c52)"></span>
-
+                            @foreach (var tile in fila2)
+                            {
+                                if (!string.IsNullOrWhiteSpace(tile.Url))
+                                {
+                                    <span class="mqs-09__tile"
+                                          style="min-height:30vh;--g:@tile.Gradiente;background-image:url('@tile.Url');background-size:cover;background-position:center;background-repeat:no-repeat;"></span>
+                                }
+                                else
+                                {
+                                    <span class="mqs-09__tile"
+                                          style="min-height:30vh;--g:@tile.Gradiente;"></span>
+                                }
+                            }
                         </div>
+
                     </div>
+
                 </div>
             </div>
         </div>
