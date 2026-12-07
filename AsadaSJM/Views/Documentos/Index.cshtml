@@ -1,19 +1,120 @@
-@model List<Documento>
-@{ ViewData["Title"] = "Documentos"; }
-
-<div class="row g-3">
-@if (!Model.Any())
-{
-    <p class="text-muted">Aún no hay documentos cargados.</p>
+@model AsadaSJM.Models.ViewModels.GestionDocumentosViewModel
+@{
+    ViewData["Title"] = "Gestión documental";
+    var hoy = DateTime.Today;
+    var tarjetas = new[] {
+        (Filtro: "Todos", Titulo: "Documentos", Total: Model.Total, Icono: "bi-files", Color: "text-primary"),
+        (Filtro: "Vigentes", Titulo: "Vigentes", Total: Model.Vigentes, Icono: "bi-file-earmark-check", Color: "text-success"),
+        (Filtro: "PorVencer", Titulo: "Por vencer", Total: Model.PorVencer, Icono: "bi-clock-history", Color: "text-warning"),
+        (Filtro: "Vencidos", Titulo: "Vencidos", Total: Model.Vencidos, Icono: "bi-file-earmark-excel", Color: "text-danger"),
+        (Filtro: "SinVigencia", Titulo: "Sin vigencia registrada", Total: Model.SinVigencia, Icono: "bi-file-earmark", Color: "text-secondary")
+    };
 }
-@foreach (var d in Model)
-{
-    <div class="col-md-4">
-        <div class="panel">
-            <i class="bi bi-file-earmark-pdf-fill" style="color:var(--azul-agua);font-size:22px;"></i>
-            <strong>@d.NombreArchivo</strong>
-            <div class="text-muted" style="font-size:13px;">@d.Categoria · @d.FechaCarga.ToShortDateString()</div>
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="mb-1">Gestión documental</h2>
+            <p class="text-muted mb-0">Consulte los documentos de trámites, su vigencia y expediente asociado.</p>
+        </div>
+        @if (User.IsInRole("Administrador"))
+        {
+            <a asp-controller="GestionTramites" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-folder2-open me-1"></i> Gestión de trámites</a>
+        }
+    </div>
+    @if (TempData["ErrorDocumentos"] is string error)
+    {
+        <div class="alert alert-warning" role="alert">@error</div>
+    }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+    }
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+        @foreach (var tarjeta in tarjetas)
+        {
+            <div class="col">
+                <a asp-action="Index" asp-route-busqueda="@Model.Busqueda" asp-route-tipo="@Model.Tipo" asp-route-filtro="@tarjeta.Filtro" class="card shadow-sm h-100 text-decoration-none text-reset @(Model.Filtro == tarjeta.Filtro ? "border-primary" : "")">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-2 mb-2"><i class="bi @tarjeta.Icono @tarjeta.Color fs-5"></i><span class="small text-muted">@tarjeta.Titulo</span></div>
+                        <div class="fs-2 fw-bold">@tarjeta.Total</div>
+                        <span class="small text-primary">Consultar</span>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3 align-items-end">
+                <div class="col-lg-5">
+                    <label asp-for="Busqueda" class="form-label">Buscar documento o expediente</label>
+                    <input asp-for="Busqueda" maxlength="200" class="form-control" placeholder="Solicitante, identificación, trámite o archivo" />
+                </div>
+                <div class="col-lg-3">
+                    <label asp-for="Tipo" class="form-label">Tipo de documento</label>
+                    <select asp-for="Tipo" class="form-select">
+                        <option value="">Todos los tipos</option>
+                        @foreach (var tipo in Model.Tipos)
+                        {
+                            <option value="@tipo">@tipo</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label asp-for="Filtro" class="form-label">Vigencia</label>
+                    <select asp-for="Filtro" class="form-select">
+                        @foreach (var tarjeta in tarjetas)
+                        {
+                            <option value="@tarjeta.Filtro">@(tarjeta.Filtro == "Todos" ? "Todos" : tarjeta.Titulo)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i> Buscar</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary" title="Limpiar filtros" aria-label="Limpiar filtros"><i class="bi bi-x-lg"></i></a>
+                </div>
+            </form>
+            <p class="small text-muted mb-0 mt-3">Por vencer: documentos con vencimiento hoy o en los próximos 7 días. Sin vigencia registrada: no hay información suficiente para calcular el vencimiento.</p>
         </div>
     </div>
-}
+    <div class="card shadow-sm">
+        <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2"><strong>Documentos asociados a trámites</strong><span class="text-muted small">@Model.Documentos.Count resultado(s)</span></div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>Documento / tipo</th><th>Expediente</th><th>Solicitante</th><th>Fecha de carga</th><th>Emisión / vencimiento</th><th>Vigencia</th><th>Acciones</th></tr></thead>
+                <tbody>
+                @foreach (var d in Model.Documentos)
+                {
+                    var estado = d.EstadoVigencia(hoy);
+                    var (clase, etiqueta) = estado switch
+                    {
+                        "Vigentes" => ("bg-success", "Vigente"),
+                        "PorVencer" => ("bg-warning text-dark", "Por vencer"),
+                        "Vencidos" => ("bg-danger", "Vencido"),
+                        _ => ("bg-secondary", "Sin vigencia registrada")
+                    };
+                    <tr>
+                        <td style="min-width: 200px; overflow-wrap: anywhere;"><strong><i class="bi bi-file-earmark-text text-primary me-1"></i>@d.NombreArchivo</strong><div class="small text-muted">@d.TipoDocumento</div></td>
+                        <td><strong>@d.NumeroTramite</strong><div class="small text-muted">@d.TipoTramite</div></td>
+                        <td>@d.Solicitante<div class="small text-muted">@d.Identificacion</div></td>
+                        <td>@d.FechaCarga.ToString("dd/MM/yyyy")<div class="small text-muted">@d.FechaCarga.ToString("HH:mm")</div></td>
+                        <td><div class="small">Emisión: @(d.FechaEmision?.ToString("dd/MM/yyyy") ?? "No registrada")</div><div class="small">Vence: @(d.FechaVencimiento?.ToString("dd/MM/yyyy") ?? "No registrado")</div></td>
+                        <td><span class="badge @clase">@etiqueta</span></td>
+                        <td><div class="d-flex flex-wrap gap-1">
+                            <a asp-action="Descargar" asp-route-id="@d.IdDocumento" class="btn btn-sm btn-primary"><i class="bi bi-download me-1"></i> Descargar</a>
+                            @if (User.IsInRole("Administrador"))
+                            {
+                                <a asp-controller="GestionTramites" asp-action="Detalle" asp-route-id="@d.IdTramite" class="btn btn-sm btn-outline-primary"><i class="bi bi-folder2-open me-1"></i> Expediente</a>
+                            }
+                        </div></td>
+                    </tr>
+                }
+                @if (Model.Documentos.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No se encontraron documentos para los filtros seleccionados.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
